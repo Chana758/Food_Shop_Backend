@@ -413,13 +413,16 @@ class OrderController extends Controller
                     $product->decrement('stock_quantity', $item['quantity']);
                 }
 
-                $discountAmount = min(
-                    max((float) ($validated['discount_amount'] ?? 0), 0),
-                    $totalAmount
-                );
+                // Only staff (POS) may give a discount or set tax. A customer's
+                // request must not be able to send its own discount_amount.
+                $isStaff = in_array(strtolower((string) (auth()->user()->role ?? '')), ['admin', 'staff'], true);
+
+                $discountAmount = $isStaff
+                    ? min(max((float) ($validated['discount_amount'] ?? 0), 0), $totalAmount)
+                    : 0;
 
                 // Tax applied after discount
-                $taxAmount = max((float) ($validated['tax_amount'] ?? 0), 0);
+                $taxAmount = $isStaff ? max((float) ($validated['tax_amount'] ?? 0), 0) : 0;
 
                 $deliveryFee = ($validated['order_type'] === 'delivery'
                     && $totalAmount > 0

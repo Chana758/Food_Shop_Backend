@@ -30,7 +30,7 @@ REST API for the Khmer-Fresh restaurant ordering system, built with **Laravel**.
 Create them with:
 
 ```bash
-php artisan db:seed --class=DemoAccountsSeeder
+php artisan db:seed --class=DemoUserSeeder
 ```
 
 ## Features
@@ -67,10 +67,17 @@ php artisan key:generate
 
 # Set DB_* values in .env, then:
 php artisan migrate --seed
-php artisan db:seed --class=DemoAccountsSeeder
+php artisan db:seed --class=DemoUserSeeder
 php artisan storage:link
 php artisan serve
 ```
+
+## Free hosting notes (Render + Supabase)
+
+- Render's free plan puts the server to sleep after 15 minutes without traffic, and the first request then takes about a minute. The frontend calls `GET /api/ping` as soon as it opens and shows a "waking up" notice while it waits.
+- To keep it awake, point a free pinger (for example cron-job.org or UptimeRobot) at `https://food-shop-backend-xivl.onrender.com/api/ping` every 10 minutes. `/api/ping` also runs `select 1`, so the Supabase free project does not pause after 7 days without activity.
+- The Laravel scheduler (`orders:expire-pending`) runs inside the container with `php artisan schedule:work` (see `Dockerfile`), because the free plan has no cron.
+- Render's disk is temporary: files uploaded to `storage/app/public` (product images, receipts, backups) are lost when the service restarts or redeploys.
 
 ## Security
 

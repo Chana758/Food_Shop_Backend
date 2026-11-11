@@ -18,8 +18,11 @@ ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
     && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
 
+# The Laravel scheduler (orders:expire-pending, every minute) runs in the
+# background with `schedule:work`, because Render's free plan has no cron.
 CMD sed -i "s/Listen 80/Listen ${PORT:-80}/" /etc/apache2/ports.conf \
     && sed -i "s/:80/:${PORT:-80}/" /etc/apache2/sites-available/000-default.conf \
     && php artisan config:cache \
     && php artisan storage:link \
-    && apache2-foreground
+    && (su -s /bin/sh www-data -c "php artisan schedule:work" &) \
+    && exec apache2-foreground

@@ -34,11 +34,14 @@ class ProductController extends Controller
             $search = $validated['search'] ?? '';
             $categorySlug = $validated['category_slug'] ?? '';
 
+            // case-insensitive on PostgreSQL too
+            $like = \Illuminate\Support\Facades\DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+
             $products = Product::with('category')
-                ->when($search, function ($query) use ($search) {
-                    $query->where(function ($q) use ($search) {
-                        $q->where('name', 'LIKE', "%{$search}%")
-                            ->orWhere('description', 'LIKE', "%{$search}%");
+                ->when($search, function ($query) use ($search, $like) {
+                    $query->where(function ($q) use ($search, $like) {
+                        $q->where('name', $like, "%{$search}%")
+                            ->orWhere('description', $like, "%{$search}%");
                     });
                 })
                 ->when($categorySlug, function ($query) use ($categorySlug) {

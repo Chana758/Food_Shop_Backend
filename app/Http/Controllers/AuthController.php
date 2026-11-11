@@ -94,4 +94,47 @@ class AuthController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Change the logged-in user's password (Admin > Settings > Security).
+     * Demo accounts are shared publicly, so they are not allowed to change it.
+     */
+    public function changePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'current_password' => 'required|string',
+            'password'         => 'required|string|min:8|confirmed',
+        ]);
+
+        $user = $request->user();
+
+        if (str_starts_with((string) $user->email, 'demo-') && str_ends_with((string) $user->email, '@example.com')) {
+            return response()->json([
+                'status'  => 'error',
+                'code'    => 'demo_account',
+                'message' => 'Demo accounts cannot change their password.',
+            ], 403);
+        }
+
+        if (! Hash::check($validated['current_password'], $user->password)) {
+            return response()->json([
+                'status'  => 'error',
+                'code'    => 'wrong_password',
+                'message' => 'The current password is incorrect.',
+                'errors'  => ['current_password' => ['The current password is incorrect.']],
+            ], 422);
+        }
+
+        $user->password = $validated['password']; // the 'hashed' cast hashes it
+        $user->save();
+
+        // Sign out other devices; keep the current token
+        $currentId = $user->currentAccessToken()?->id;
+        $user->tokens()->when($currentId, fn ($q) => $q->where('id', '!=', $currentId))->delete();
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Password updated.',
+        ], 200);
+    }
 }

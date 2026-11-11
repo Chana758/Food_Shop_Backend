@@ -2,6 +2,8 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\CategoryController;
@@ -34,13 +36,28 @@ Route::get('/tables',        [TableController::class,    'index']);
 Route::get('/pricing',       [PricingController::class,  'index']);
 Route::post('/contacts',     [ContactController::class,  'store']);
 
+// Search is public: guests could not search before (the 401 sent them to /login)
+Route::get('/search', [SearchController::class, 'index'])->middleware('throttle:60,1');
+
 // Approved reviews only; filter with ?product_id=
 Route::get('/reviews', [ReviewController::class, 'index']);
 
-// UptimeRobot ping so Supabase doesn't pause the DB
+// Health check + keep-alive.
+// - The frontend calls it first to wake the Render free server (sleeps after 15 min idle).
+// - An external pinger (cron-job.org / UptimeRobot) calls it every 5-10 min so the
+//   server stays awake and Supabase sees DB activity (free projects pause after 7 days).
 Route::get('/ping', function () {
-    DB::select('select 1');
-    return response()->json(['status' => 'ok']);
+    try {
+        DB::select('select 1');
+        $db = 'ok';
+    } catch (\Throwable $e) {
+        Log::warning('ping: database not reachable — ' . $e->getMessage());
+        $db = 'down';
+    }
+
+    return response()
+        ->json(['status' => $db === 'ok' ? 'ok' : 'degraded', 'db' => $db, 'time' => now()->toIso8601String()], $db === 'ok' ? 200 : 503)
+        ->header('Cache-Control', 'no-store');
 });
 
 // ── Authenticated users ──
@@ -48,7 +65,7 @@ Route::middleware(['auth:sanctum', 'check.blocked', 'throttle:120,1'])->group(fu
 
     Route::get('/user',    fn(Request $r) => $r->user());
     Route::post('/logout', [AuthController::class, 'logout']);
-    Route::get('/search',  [SearchController::class, 'index']);
+    Route::put('/user/password', [AuthController::class, 'changePassword'])->middleware('throttle:10,1');
 
     // Orders
     Route::get('/orders',                 [OrderController::class, 'myOrders']);

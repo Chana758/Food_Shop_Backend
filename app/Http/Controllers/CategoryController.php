@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
+use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -17,10 +18,13 @@ class CategoryController extends Controller
             $perPage = $request->query('per_page', 15);
             $search  = $request->query('search', '');
 
+            // case-insensitive on PostgreSQL too
+            $like = \Illuminate\Support\Facades\DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
+
             $categories = Category::query()
-            ->when($search, function ($query) use ($search) {
-                $query->where('name', 'LIKE', "%{$search}%")
-                    ->orWhere('description', 'LIKE', "%{$search}%");
+            ->when($search, function ($query) use ($search, $like) {
+                $query->where('name', $like, "%{$search}%")
+                    ->orWhere('description', $like, "%{$search}%");
             })
             ->paginate($perPage);
 
@@ -216,6 +220,17 @@ class CategoryController extends Controller
                     'status'  => 'error',
                     'message' => 'Category not found'
                 ], 404);
+            }
+
+            // products.category_id cascades on delete, so deleting a category for
+            // good would also delete every product in it. Refuse instead.
+            $productCount = Product::withTrashed()->where('category_id', $category->id)->count();
+            if ($productCount > 0) {
+                return response()->json([
+                    'status'        => 'error',
+                    'message'       => "This category still has {$productCount} product(s). Move or delete them first.",
+                    'product_count' => $productCount,
+                ], 422);
             }
 
             if ($category->image) {

@@ -130,6 +130,7 @@ class DashboardController extends Controller
                 ->map(fn($p) => [
                     'id'     => $p->id,
                     'label'  => $p->name,
+                    'stock'  => $p->stock_quantity, // number, so the frontend can translate the text
                     'weight' => $p->stock_quantity === 0
                         ? 'Out of stock!'
                         : "{$p->stock_quantity} left",
