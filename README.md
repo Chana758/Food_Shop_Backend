@@ -49,7 +49,7 @@ The demo accounts can use every page, but they can't delete, export or change ac
 | ---------- | ---------------------- |
 | Backend    | Laravel, PHP           |
 | Auth       | Laravel Sanctum        |
-| Database   | Supabase (PostgreSQL)  |
+| Database   | Neon (PostgreSQL)      |
 | Real-time  | Laravel Reverb         |
 | Deployment | Docker on Render       |
 
@@ -86,23 +86,17 @@ php artisan test
 
 The tests use an in-memory SQLite database, so they never touch your own data.
 
-## Deploy (Render + Supabase)
+## Deploy (Render + Neon)
 
-Render builds the `Dockerfile`. On every start, `docker/start.sh` runs the migrations, adds the demo data if the database is empty and starts the scheduler.
+1. Create a project on [Neon](https://neon.com) in **Singapore** and copy the connection string (without connection pooling).
+2. On Render: **New > Blueprint**, choose this repository and paste the string as `DATABASE_URL`. [`render.yaml`](render.yaml) sets everything else and creates a new `APP_KEY`.
 
-| Variable | Value |
-| --- | --- |
-| `APP_KEY` | from `php artisan key:generate --show` (not your local key) |
-| `APP_ENV` / `APP_DEBUG` | `production` / `false` |
-| `APP_URL` | the Render address |
-| `DB_CONNECTION` | `pgsql` |
-| `DATABASE_URL` | the Supabase connection string (Session pooler) |
-| `MAIL_MAILER` | `log` |
+On every start, `docker/start.sh` runs the migrations, adds the demo data if the database is empty and starts the scheduler.
 
 ### Free plan notes
 
 - Render's free plan puts the server to sleep after 15 minutes without traffic, and the first request then takes about a minute. The frontend calls `GET /api/ping` as soon as it opens and shows a "waking up" notice while it waits.
-- A free pinger (for example cron-job.org) can keep it awake by calling `/api/ping` every 10 minutes. The ping also runs a small query, so the free Supabase project stays active.
+- A free pinger (for example cron-job.org) can keep it awake by calling `/api/ping` every 10 minutes.
 - Render's disk is temporary: files uploaded to `storage/app/public` (product images, receipts, backups) are lost when the service restarts or redeploys.
 
 ## Security

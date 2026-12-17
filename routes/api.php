@@ -46,7 +46,7 @@ Route::get('/reviews', [ReviewController::class, 'index']);
 // Health check + keep-alive.
 // - The frontend calls it first to wake the Render free server (sleeps after 15 min idle).
 // - An external pinger (cron-job.org / UptimeRobot) calls it every 5-10 min so the
-//   server stays awake and Supabase sees DB activity (free projects pause after 7 days).
+//   server stays awake. Neon wakes up by itself with the first query.
 Route::get('/ping', function () {
     try {
         DB::select('select 1');

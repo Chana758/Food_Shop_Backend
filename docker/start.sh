@@ -6,6 +6,12 @@ cd /var/www/html
 sed -i "s/^Listen .*/Listen ${PORT:-80}/" /etc/apache2/ports.conf
 sed -i "s/<VirtualHost \*:[0-9]*>/<VirtualHost *:${PORT:-80}>/" /etc/apache2/sites-available/000-default.conf
 
+# Render's "generateValue" makes a 32-byte base64 key without Laravel's "base64:" prefix
+case "$APP_KEY" in
+  base64:* | "") ;;
+  *=) export APP_KEY="base64:$APP_KEY" ;;
+esac
+
 php artisan config:cache
 php artisan storage:link --force
 

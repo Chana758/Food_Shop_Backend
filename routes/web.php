@@ -13,6 +13,11 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// The address of the API itself, also Render's health check
+Route::get('/', fn () => response()->json([
+    'name'   => config('app.name') . ' API',
+    'status' => 'running',
+    'ping'   => url('/api/ping'),
+    'site'   => 'https://food-shop-api.vercel.app',
+    'code'   => 'https://github.com/Chana758/Food_Shop_Backend',
+], options: JSON_UNESCAPED_SLASHES));

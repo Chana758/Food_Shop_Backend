@@ -1,0 +1,40 @@
+# Render Blueprint for the free demo: New > Blueprint > this repository.
+# Render asks for DATABASE_URL (the Neon connection string) and creates APP_KEY itself.
+services:
+  - type: web
+    name: khmer-fresh-api
+    runtime: docker
+    plan: free
+    region: singapore      # the same region as the Neon database
+    healthCheckPath: /
+    envVars:
+      - key: APP_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: APP_NAME
+        value: Khmer-Fresh
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: DEMO_MODE       # protected demo accounts; demo data if the database is empty
+        value: "true"
+      - key: CACHE_DRIVER
+        value: file
+      - key: SESSION_DRIVER
+        value: array
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: BROADCAST_DRIVER   # no Reverb server on the free plan: the pages poll
+        value: log
+      - key: MAIL_MAILER        # emails are written to the log, not sent
+        value: log
+      - key: MAIL_FROM_ADDRESS
+        value: demo@example.com
+      - key: LOG_CHANNEL
+        value: stderr
+      - key: LOG_LEVEL
+        value: info
