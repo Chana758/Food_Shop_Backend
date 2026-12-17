@@ -18,7 +18,9 @@ It runs the customer storefront and the admin panel: menu, orders, POS, payments
 - Role-based access for customers, staff and admins.
 - Feature tests for orders, payments, reservations and access rules.
 
-> **Practice project.** All data is invented and no real payment is possible. Please don't enter your real details.
+> **Practicum project.** Started at the Royal University of Phnom Penh in a team of three; I wrote the backend and the frontend. Later I improved it and put it online for my portfolio.
+>
+> **Demo only.** All data is invented and no real payment is possible. Please don't enter your real details.
 
 ![Khmer-Fresh home page](https://raw.githubusercontent.com/Chana758/Food_Shop_API/main/docs/screenshots/home.jpg)
 
