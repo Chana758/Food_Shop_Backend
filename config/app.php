@@ -73,10 +73,6 @@ return [
     // "Today" in the reports and the times customers pick for a table are Cambodian time
     'timezone' => env('APP_TIMEZONE', 'Asia/Phnom_Penh'),
 
-    // Public demo: the shared accounts can look at everything, but can't delete or export data
-    // (app/Http/Middleware/ProtectDemo.php), and the demo data is added when the database is empty
-    'demo' => (bool) env('DEMO_MODE', false),
-
     /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
