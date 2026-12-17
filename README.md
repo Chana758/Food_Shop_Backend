@@ -6,7 +6,6 @@ It runs the customer storefront and the admin panel: menu, orders, POS, payments
 ![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)
 ![Laravel](https://img.shields.io/badge/Laravel-10-FF2D20?logo=laravel&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
 - **Live demo:** [food-shop-api.vercel.app](https://food-shop-api.vercel.app) ([API status](https://khmer-fresh-api.onrender.com/api/ping)). The free API server sleeps when nobody uses it, so the first visit can take about a minute.
 - **Frontend (React):** [Chana758/Food_Shop_API](https://github.com/Chana758/Food_Shop_API)
@@ -94,7 +93,7 @@ The admin panel of the [React frontend](https://github.com/Chana758/Food_Shop_AP
 | Payments | Bakong Open API for KHQR (off in the demo) |
 | Live updates | Laravel Reverb (optional) |
 | Backups | spatie/laravel-backup |
-| Hosting | Docker on Render, Neon PostgreSQL |
+| Hosting | Render (with a Dockerfile), Neon PostgreSQL |
 
 ---
 
