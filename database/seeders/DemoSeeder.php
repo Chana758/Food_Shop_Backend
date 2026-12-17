@@ -19,8 +19,8 @@ use Illuminate\Support\Str;
 
 /**
  * Demo restaurant: menu, tables, riders and a month of invented orders. The server runs it on
- * every start when DEMO_MODE is on (docker/start.sh). It adds nothing once there are products,
- * so it never touches a menu that already exists.
+ * every start when DEMO_MODE is on (docker/start.sh). On a demo that already runs it only adds
+ * the dishes that are new in demo/catalog.json; a menu of your own is never touched.
  *
  * php artisan db:seed --class=DemoSeeder
  */
@@ -39,6 +39,10 @@ class DemoSeeder extends Seeder
         $this->call(DemoUserSeeder::class);
 
         if (Product::withTrashed()->exists()) {
+            if (Product::withTrashed()->where('image', 'like', 'products/demo/%')->exists()) {
+                DB::transaction(fn () => $this->menu());
+            }
+
             return;
         }
 
@@ -61,19 +65,23 @@ class DemoSeeder extends Seeder
 
     private function menu(): void
     {
+        $slugs = Product::withTrashed()->pluck('slug')->flip();
+        $skus  = Product::withTrashed()->pluck('sku')->filter()->flip();
+
         $categories = json_decode(file_get_contents(__DIR__ . '/demo/catalog.json'), true, flags: JSON_THROW_ON_ERROR);
 
         foreach ($categories as $row) {
-            $category = Category::firstOrCreate(
+            $category = Category::withTrashed()->firstOrCreate(
                 ['slug' => $row['slug']],
                 ['name' => $row['name'], 'image' => $row['image'], 'description' => $row['description']]
             );
 
             foreach ($row['products'] as $n => $product) {
-                $category->products()->create($product + [
-                    'sku'       => strtoupper(substr($row['slug'], 0, 4)) . '-' . str_pad((string) ($n + 1), 3, '0', STR_PAD_LEFT),
-                    'is_active' => true,
-                ]);
+                $sku = strtoupper(substr($row['slug'], 0, 4)) . '-' . str_pad((string) ($n + 1), 3, '0', STR_PAD_LEFT);
+
+                if (! $slugs->has($product['slug']) && ! $skus->has($sku)) {
+                    $category->products()->create($product + ['sku' => $sku, 'is_active' => true]);
+                }
             }
         }
     }

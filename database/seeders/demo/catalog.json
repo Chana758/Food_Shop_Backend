@@ -92,6 +92,61 @@
         "prep_time": 18,
         "is_featured": true,
         "image": "products/demo/food8.jpg"
+      },
+      {
+        "name": "Lemongrass Chicken (មាន់ឆាស្លឹកគ្រៃ)",
+        "slug": "lemongrass-chicken",
+        "description": "Chicken pieces stir-fried with chopped lemongrass, garlic and a little chilli.",
+        "price": 6,
+        "discount_price": null,
+        "stock_quantity": 25,
+        "prep_time": 15,
+        "is_featured": true,
+        "image": "products/1782190109_6a3a101ddf6ee.jpg"
+      },
+      {
+        "name": "Stir-Fried Morning Glory (ឆាត្រកួន)",
+        "slug": "stir-fried-morning-glory",
+        "description": "Crisp morning glory tossed in a hot wok with garlic and oyster sauce.",
+        "price": 4,
+        "discount_price": null,
+        "stock_quantity": 20,
+        "prep_time": 12,
+        "is_featured": false,
+        "image": "products/1782190190_6a3a106e79b77.jpg"
+      },
+      {
+        "name": "Sweet and Sour Pork (ឆាជូរអែមសាច់ជ្រូក)",
+        "slug": "sweet-and-sour-pork",
+        "description": "Tender pork with pineapple and peppers in a sweet and sour sauce.",
+        "price": 5.5,
+        "discount_price": null,
+        "stock_quantity": 24,
+        "prep_time": 12,
+        "is_featured": false,
+        "image": "products/1782190576_main5.jpg"
+      },
+      {
+        "name": "Stir-Fried Beef Kroeung (ឆាគ្រឿងសាច់គោ)",
+        "slug": "stir-fried-beef-kroeung",
+        "description": "Sliced beef stir-fried with kroeung, the Khmer lemongrass paste.",
+        "price": 7,
+        "discount_price": null,
+        "stock_quantity": 20,
+        "prep_time": 14,
+        "is_featured": false,
+        "image": "products/1782190500_6a3a11a43f749.jpg"
+      },
+      {
+        "name": "Braised Pork Belly (ខសាច់ជ្រូក)",
+        "slug": "braised-pork-belly",
+        "description": "Pork belly cooked slowly in palm sugar and soy sauce until soft.",
+        "price": 6.5,
+        "discount_price": null,
+        "stock_quantity": 25,
+        "prep_time": 12,
+        "is_featured": false,
+        "image": "products/1782190754_6a3a12a210e20.jpg"
       }
     ]
   },
@@ -188,6 +243,94 @@
         "prep_time": 10,
         "is_featured": false,
         "image": "products/demo/soup8.jpg"
+      },
+      {
+        "name": "Chicken Soup (ស៊ុបសាច់មាន់)",
+        "slug": "chicken-soup",
+        "description": "A light, clear soup with chicken, vegetables and fresh herbs.",
+        "price": 5.5,
+        "discount_price": null,
+        "stock_quantity": 26,
+        "prep_time": 15,
+        "is_featured": false,
+        "image": "products/1782197881_6a3a2e796051e.jpg"
+      },
+      {
+        "name": "Pork Rib Soup (ស៊ុបឆ្អឹងជំនីរជ្រូក)",
+        "slug": "pork-rib-soup",
+        "description": "Pork ribs simmered with sweet corn, carrot and radish.",
+        "price": 5,
+        "discount_price": null,
+        "stock_quantity": 25,
+        "prep_time": 20,
+        "is_featured": false,
+        "image": "products/1782197956_6a3a2ec44589e.jpg"
+      },
+      {
+        "name": "Fish Sour Soup (សម្លម្ជូរត្រី)",
+        "slug": "fish-sour-soup",
+        "description": "A tangy fish soup with herbs and chilli.",
+        "price": 4.8,
+        "discount_price": null,
+        "stock_quantity": 19,
+        "prep_time": 15,
+        "is_featured": false,
+        "image": "products/1782198648_6a3a3178c2235.jpg"
+      },
+      {
+        "name": "Mixed Vegetable Soup (ស៊ុបបន្លែ)",
+        "slug": "mixed-vegetable-soup",
+        "description": "Garden vegetables in a clear, gentle broth.",
+        "price": 4,
+        "discount_price": null,
+        "stock_quantity": 14,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/1782198762_6a3a31eaf085a.jpg"
+      },
+      {
+        "name": "Meatball Soup (ស៊ុបប្រហិត)",
+        "slug": "meatball-soup",
+        "description": "Homemade meatballs with potato and carrot in a rich broth.",
+        "price": 4.5,
+        "discount_price": null,
+        "stock_quantity": 19,
+        "prep_time": 15,
+        "is_featured": false,
+        "image": "products/1782198863_6a3a324f04bac.jpg"
+      },
+      {
+        "name": "Banana Blossom Soup (សម្លត្រយូងចេក)",
+        "slug": "banana-blossom-soup",
+        "description": "Sliced banana blossom in a fragrant broth, topped with egg and herbs.",
+        "price": 4.5,
+        "discount_price": null,
+        "stock_quantity": 15,
+        "prep_time": 15,
+        "is_featured": false,
+        "image": "products/1782198952_6a3a32a88f8c3.jpg"
+      },
+      {
+        "name": "Smoked Fish Soup (សម្លត្រីឆ្អើរ)",
+        "slug": "smoked-fish-soup",
+        "description": "Smoked fish gives this soup its deep flavour. Served with lime.",
+        "price": 5,
+        "discount_price": null,
+        "stock_quantity": 25,
+        "prep_time": 20,
+        "is_featured": false,
+        "image": "products/1782199032_6a3a32f8e71be.jpg"
+      },
+      {
+        "name": "Clear Bone Broth (ស៊ុបឆ្អឹង)",
+        "slug": "clear-bone-broth",
+        "description": "Bones and vegetables simmered for hours into a clear broth.",
+        "price": 4,
+        "discount_price": null,
+        "stock_quantity": 12,
+        "prep_time": 30,
+        "is_featured": false,
+        "image": "products/1782199113_6a3a334959aab.jpg"
       }
     ]
   },
@@ -284,6 +427,61 @@
         "prep_time": 10,
         "is_featured": false,
         "image": "products/demo/snack8.jpg"
+      },
+      {
+        "name": "Spring Rolls (ណែម)",
+        "slug": "spring-rolls",
+        "description": "Fresh rice-paper rolls with prawns and herbs, served with a dipping sauce.",
+        "price": 3,
+        "discount_price": null,
+        "stock_quantity": 50,
+        "prep_time": 5,
+        "is_featured": false,
+        "image": "products/1782269589_6a3b4695e1cf0.jpg"
+      },
+      {
+        "name": "Grilled Sausage (សាច់ក្រកអាំង)",
+        "slug": "grilled-sausage",
+        "description": "Sausages grilled over charcoal, served with tomato and herbs.",
+        "price": 2,
+        "discount_price": null,
+        "stock_quantity": 20,
+        "prep_time": 8,
+        "is_featured": false,
+        "image": "products/1782271736_6a3b4ef845748.jpg"
+      },
+      {
+        "name": "Fried Fish Balls (ប្រហិតត្រីបំពង)",
+        "slug": "fried-fish-balls",
+        "description": "Crisp fish balls with spring onion and chilli.",
+        "price": 2.5,
+        "discount_price": null,
+        "stock_quantity": 40,
+        "prep_time": 6,
+        "is_featured": false,
+        "image": "products/1782271794_6a3b4f326d3cf.jpg"
+      },
+      {
+        "name": "Cassava Chips (ដំឡូងមីបំពង)",
+        "slug": "cassava-chips",
+        "description": "Thin, crunchy slices of fried cassava.",
+        "price": 2.5,
+        "discount_price": null,
+        "stock_quantity": 30,
+        "prep_time": 5,
+        "is_featured": false,
+        "image": "products/1782271858_6a3b4f722dba6.jpg"
+      },
+      {
+        "name": "Steamed Bun (នំប៉ាវ)",
+        "slug": "steamed-bun",
+        "description": "Soft steamed buns with a savoury meat filling.",
+        "price": 1.5,
+        "discount_price": null,
+        "stock_quantity": 40,
+        "prep_time": 5,
+        "is_featured": false,
+        "image": "products/1782271931_6a3b4fbbadab6.jpg"
       }
     ]
   },
@@ -380,6 +578,511 @@
         "prep_time": 10,
         "is_featured": false,
         "image": "products/demo/dessert8.jpg"
+      },
+      {
+        "name": "Sticky Rice with Mango (បាយដំណើបស្វាយទុំ)",
+        "slug": "sticky-rice-with-mango",
+        "description": "Ripe mango with warm sticky rice and coconut cream.",
+        "price": 3,
+        "discount_price": null,
+        "stock_quantity": 40,
+        "prep_time": 3,
+        "is_featured": true,
+        "image": "products/1782266164_6a3b39343e9e2.jpg"
+      },
+      {
+        "name": "Tapioca Pearls (បបរសាគូ)",
+        "slug": "tapioca-pearls",
+        "description": "Soft tapioca pearls in coconut milk, topped with fruit.",
+        "price": 2,
+        "discount_price": null,
+        "stock_quantity": 40,
+        "prep_time": 5,
+        "is_featured": false,
+        "image": "products/1782266421_6a3b3a3530b75.jpg"
+      },
+      {
+        "name": "Mixed Fruit Platter (ផ្លែឈើចម្រុះ)",
+        "slug": "mixed-fruit-platter",
+        "description": "A plate of fresh fruit, cut when you order.",
+        "price": 3,
+        "discount_price": null,
+        "stock_quantity": 20,
+        "prep_time": 5,
+        "is_featured": false,
+        "image": "products/1782266537_6a3b3aa9c5243.jpg"
+      },
+      {
+        "name": "Num Plae Ai (នំផ្លែអាយ)",
+        "slug": "num-plae-ai",
+        "description": "Rice balls filled with palm sugar and rolled in fresh coconut.",
+        "price": 2.5,
+        "discount_price": null,
+        "stock_quantity": 40,
+        "prep_time": 5,
+        "is_featured": false,
+        "image": "products/1782267233_6a3b3d6194a80.jpg"
+      },
+      {
+        "name": "Khmer Cake Tray, Birthday (ថាសនំខ្មែរ ខួបកំណើត)",
+        "slug": "khmer-cake-tray-birthday",
+        "description": "A round tray of small Khmer cakes with a birthday topper.",
+        "price": 10,
+        "discount_price": null,
+        "stock_quantity": 20,
+        "prep_time": 30,
+        "is_featured": false,
+        "image": "products/1782269104_pro_desert10.jpg"
+      },
+      {
+        "name": "Khmer Cake Tray, Basket (ថាសនំខ្មែរ កញ្ច្រែង)",
+        "slug": "khmer-cake-tray-basket",
+        "description": "Assorted Khmer cakes in a bamboo basket lined with banana leaf.",
+        "price": 15,
+        "discount_price": null,
+        "stock_quantity": 10,
+        "prep_time": 30,
+        "is_featured": false,
+        "image": "products/1782269165_6a3b44ed69200.jpg"
+      },
+      {
+        "name": "Khmer Cake Tray, Large (ថាសនំខ្មែរ ធំ)",
+        "slug": "khmer-cake-tray-large",
+        "description": "A large tray of Khmer cakes for weddings and parties.",
+        "price": 30,
+        "discount_price": null,
+        "stock_quantity": 10,
+        "prep_time": 45,
+        "is_featured": false,
+        "image": "products/1782269264_6a3b455086072.jpg"
+      }
+    ]
+  },
+  {
+    "name": "Drinks",
+    "slug": "drinks",
+    "image": "categories/1782131011_cat1.jpg",
+    "description": "Fresh juices, iced teas and smoothies.",
+    "products": [
+      {
+        "name": "Sugarcane Juice (ទឹកអំពៅ)",
+        "slug": "sugarcane-juice",
+        "description": "Pressed from fresh sugarcane when you order.",
+        "price": 1.5,
+        "discount_price": null,
+        "stock_quantity": 100,
+        "prep_time": 3,
+        "is_featured": false,
+        "image": "products/1782236255_6a3ac45f8d470.jpg"
+      },
+      {
+        "name": "Fresh Coconut Water (ទឹកដូង)",
+        "slug": "fresh-coconut-water",
+        "description": "Cool water from a young coconut.",
+        "price": 2,
+        "discount_price": null,
+        "stock_quantity": 80,
+        "prep_time": 1,
+        "is_featured": false,
+        "image": "products/1782236340_6a3ac4b4d3c18.jpg"
+      },
+      {
+        "name": "Iced Tea (តែទឹកកក)",
+        "slug": "iced-tea",
+        "description": "Iced black tea with fruit and lemon.",
+        "price": 1,
+        "discount_price": null,
+        "stock_quantity": 68,
+        "prep_time": 1,
+        "is_featured": false,
+        "image": "products/1782236463_6a3ac52f46f19.jpg"
+      },
+      {
+        "name": "Lime Juice (ទឹកក្រូចឆ្មា)",
+        "slug": "lime-juice",
+        "description": "Fresh lime with ice and a little sugar.",
+        "price": 1.5,
+        "discount_price": null,
+        "stock_quantity": 58,
+        "prep_time": 2,
+        "is_featured": false,
+        "image": "products/1782236548_6a3ac584eba66.jpg"
+      },
+      {
+        "name": "Mango Smoothie (ទឹកស្វាយក្រឡុក)",
+        "slug": "mango-smoothie",
+        "description": "Ripe mango blended with ice.",
+        "price": 2.5,
+        "discount_price": null,
+        "stock_quantity": 50,
+        "prep_time": 4,
+        "is_featured": true,
+        "image": "products/1782236639_6a3ac5dff2793.jpg"
+      },
+      {
+        "name": "Palm Juice (ទឹកត្នោត)",
+        "slug": "palm-juice",
+        "description": "Sweet juice from the sugar palm, served cold.",
+        "price": 1.8,
+        "discount_price": null,
+        "stock_quantity": 30,
+        "prep_time": 3,
+        "is_featured": false,
+        "image": "products/1782236933_6a3ac705ef6d4.jpg"
+      },
+      {
+        "name": "Soy Milk (ទឹកសណ្ដែក)",
+        "slug": "soy-milk",
+        "description": "Homemade soy milk, hot or cold.",
+        "price": 1.3,
+        "discount_price": null,
+        "stock_quantity": 79,
+        "prep_time": 1,
+        "is_featured": false,
+        "image": "products/1782237004_6a3ac74c0a969.jpg"
+      },
+      {
+        "name": "Strawberry Juice (ទឹកស្ត្របឺរី)",
+        "slug": "strawberry-juice",
+        "description": "Fresh strawberries with ice and mint.",
+        "price": 2,
+        "discount_price": 1.6,
+        "stock_quantity": 29,
+        "prep_time": 3,
+        "is_featured": false,
+        "image": "products/1782237062_6a3ac7865ad20.jpg"
+      },
+      {
+        "name": "Fruit Smoothie (ទឹកផ្លែឈើក្រឡុក)",
+        "slug": "fruit-smoothie",
+        "description": "Berries, banana and kiwi blended together.",
+        "price": 2.5,
+        "discount_price": null,
+        "stock_quantity": 50,
+        "prep_time": 4,
+        "is_featured": false,
+        "image": "products/1782237110_6a3ac7b6bb8c9.jpg"
+      },
+      {
+        "name": "Custard Apple Smoothie (ទៀបក្រឡុក)",
+        "slug": "custard-apple-smoothie",
+        "description": "Creamy custard apple blended with milk.",
+        "price": 2.8,
+        "discount_price": null,
+        "stock_quantity": 30,
+        "prep_time": 4,
+        "is_featured": false,
+        "image": "products/1782237209_6a3ac81927011.jpg"
+      }
+    ]
+  },
+  {
+    "name": "Coffee",
+    "slug": "coffee",
+    "image": "categories/1782148294_cate-coffee1.jpg",
+    "description": "Espresso, iced coffee and matcha.",
+    "products": [
+      {
+        "name": "Iced Black Coffee (កាហ្វេខ្មៅទឹកកក)",
+        "slug": "iced-black-coffee",
+        "description": "Strong black coffee over ice.",
+        "price": 1.5,
+        "discount_price": null,
+        "stock_quantity": 99,
+        "prep_time": 2,
+        "is_featured": false,
+        "image": "products/1782237295_6a3ac86fc69b8.jpg"
+      },
+      {
+        "name": "Iced Coffee with Milk (កាហ្វេទឹកដោះគោទឹកកក)",
+        "slug": "iced-coffee-with-milk",
+        "description": "Iced coffee with sweet condensed milk.",
+        "price": 1.8,
+        "discount_price": null,
+        "stock_quantity": 120,
+        "prep_time": 2,
+        "is_featured": false,
+        "image": "products/1782237394_6a3ac8d25f04f.jpg"
+      },
+      {
+        "name": "Espresso",
+        "slug": "espresso",
+        "description": "A rich, short shot of coffee.",
+        "price": 2,
+        "discount_price": 1.69,
+        "stock_quantity": 49,
+        "prep_time": 3,
+        "is_featured": false,
+        "image": "products/1782237484_6a3ac92caf09f.jpg"
+      },
+      {
+        "name": "Cappuccino",
+        "slug": "cappuccino",
+        "description": "Espresso with steamed milk and thick foam.",
+        "price": 2.5,
+        "discount_price": null,
+        "stock_quantity": 67,
+        "prep_time": 3,
+        "is_featured": true,
+        "image": "products/1782237598_6a3ac99e46400.jpg"
+      },
+      {
+        "name": "Latte",
+        "slug": "latte",
+        "description": "Espresso with plenty of smooth milk.",
+        "price": 2.5,
+        "discount_price": null,
+        "stock_quantity": 30,
+        "prep_time": 3,
+        "is_featured": false,
+        "image": "products/1782237814_coff5_1.jpg"
+      },
+      {
+        "name": "Mocha",
+        "slug": "mocha",
+        "description": "Coffee and chocolate with whipped cream.",
+        "price": 2.8,
+        "discount_price": 2,
+        "stock_quantity": 30,
+        "prep_time": 3,
+        "is_featured": false,
+        "image": "products/1782237933_pro_coff6.jpg"
+      },
+      {
+        "name": "Coffee Frappe",
+        "slug": "coffee-frappe",
+        "description": "Coffee blended with ice and topped with cream.",
+        "price": 3,
+        "discount_price": null,
+        "stock_quantity": 60,
+        "prep_time": 4,
+        "is_featured": false,
+        "image": "products/1782237982_6a3acb1e92740.jpg"
+      },
+      {
+        "name": "Butter Coffee",
+        "slug": "butter-coffee",
+        "description": "Hot coffee whipped with butter until creamy.",
+        "price": 2.5,
+        "discount_price": null,
+        "stock_quantity": 25,
+        "prep_time": 5,
+        "is_featured": false,
+        "image": "products/1782238041_6a3acb59cb17f.jpg"
+      },
+      {
+        "name": "Palm Sugar Coffee (កាហ្វេស្ករត្នោត)",
+        "slug": "palm-sugar-coffee",
+        "description": "Coffee with milk and Cambodian palm sugar.",
+        "price": 2.5,
+        "discount_price": null,
+        "stock_quantity": 19,
+        "prep_time": 3,
+        "is_featured": false,
+        "image": "products/1782238114_6a3acba215704.jpg"
+      },
+      {
+        "name": "Americano",
+        "slug": "americano",
+        "description": "Espresso with water, served over ice.",
+        "price": 2,
+        "discount_price": null,
+        "stock_quantity": 32,
+        "prep_time": 2,
+        "is_featured": false,
+        "image": "products/1782238174_6a3acbde84731.jpg"
+      },
+      {
+        "name": "Caramel Macchiato",
+        "slug": "caramel-macchiato",
+        "description": "Espresso, milk and caramel sauce.",
+        "price": 2.8,
+        "discount_price": null,
+        "stock_quantity": 36,
+        "prep_time": 4,
+        "is_featured": false,
+        "image": "products/1782238272_6a3acc40c5de7.jpg"
+      },
+      {
+        "name": "Coconut Coffee (កាហ្វេដូង)",
+        "slug": "coconut-coffee",
+        "description": "Coffee with fresh coconut milk.",
+        "price": 2.5,
+        "discount_price": null,
+        "stock_quantity": 22,
+        "prep_time": 5,
+        "is_featured": false,
+        "image": "products/1782238370_6a3acca253ae0.jpg"
+      },
+      {
+        "name": "Cold Brew Coffee",
+        "slug": "cold-brew-coffee",
+        "description": "Steeped slowly in cold water for a smooth taste.",
+        "price": 2,
+        "discount_price": null,
+        "stock_quantity": 18,
+        "prep_time": 2,
+        "is_featured": false,
+        "image": "products/1782238431_6a3accdf4a7f0.jpg"
+      },
+      {
+        "name": "Matcha Latte",
+        "slug": "matcha-latte",
+        "description": "Green tea powder with creamy milk.",
+        "price": 2.5,
+        "discount_price": 2,
+        "stock_quantity": 40,
+        "prep_time": 5,
+        "is_featured": false,
+        "image": "products/1782238534_6a3acd464a20c.jpg"
+      },
+      {
+        "name": "Iced Matcha Green Tea",
+        "slug": "iced-matcha-green-tea",
+        "description": "Iced matcha with milk and strawberry.",
+        "price": 2.4,
+        "discount_price": null,
+        "stock_quantity": 50,
+        "prep_time": 2,
+        "is_featured": false,
+        "image": "products/1782238606_6a3acd8ebbbe8.jpg"
+      },
+      {
+        "name": "Matcha Frappe",
+        "slug": "matcha-frappe",
+        "description": "Matcha blended with ice and milk.",
+        "price": 3.2,
+        "discount_price": null,
+        "stock_quantity": 25,
+        "prep_time": 3,
+        "is_featured": false,
+        "image": "products/1782238663_6a3acdc774110.jpg"
+      }
+    ]
+  },
+  {
+    "name": "Noodles",
+    "slug": "noodles",
+    "image": "categories/1782148902_cate_nodle1.jpg",
+    "description": "Noodle soups and stir-fried noodles.",
+    "products": [
+      {
+        "name": "Beef Stew Noodles (គុយទាវខគោ)",
+        "slug": "beef-stew-noodles",
+        "description": "Noodles in a rich beef stew with greens.",
+        "price": 4.5,
+        "discount_price": null,
+        "stock_quantity": 30,
+        "prep_time": 15,
+        "is_featured": false,
+        "image": "products/1782272728_6a3b52d867647.jpg"
+      },
+      {
+        "name": "Rice Noodle Rolls",
+        "slug": "rice-noodle-rolls",
+        "description": "Steamed rice rolls with soy sauce, spring onion and fried garlic.",
+        "price": 4,
+        "discount_price": null,
+        "stock_quantity": 30,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/1782272800_6a3b5320da714.jpg"
+      },
+      {
+        "name": "Mee Kola (មីកូឡា)",
+        "slug": "mee-kola",
+        "description": "Kola-style noodles with peanuts and a sweet, sour sauce.",
+        "price": 4,
+        "discount_price": null,
+        "stock_quantity": 20,
+        "prep_time": 10,
+        "is_featured": true,
+        "image": "products/1782272869_6a3b53656908d.jpg"
+      },
+      {
+        "name": "Banh Hoy (បាញ់ហយ)",
+        "slug": "banh-hoy",
+        "description": "Fine rice noodles with sliced pork, herbs and dipping sauce.",
+        "price": 4,
+        "discount_price": null,
+        "stock_quantity": 24,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/1782272953_6a3b53b9c6f80.jpg"
+      },
+      {
+        "name": "Chicken Stir-Fried Noodles (មីឆាសាច់មាន់)",
+        "slug": "chicken-stir-fried-noodles",
+        "description": "Noodles tossed in the wok with chicken and vegetables.",
+        "price": 3.5,
+        "discount_price": null,
+        "stock_quantity": 30,
+        "prep_time": 12,
+        "is_featured": false,
+        "image": "products/1782273012_6a3b53f4af198.jpg"
+      }
+    ]
+  },
+  {
+    "name": "Breakfast",
+    "slug": "breakfast",
+    "image": "categories/1782149006_cate_break1.jpg",
+    "description": "Porridge, noodles and rice to start the day.",
+    "products": [
+      {
+        "name": "Pork and Rice, Large (បាយសាច់ជ្រូក ចានធំ)",
+        "slug": "pork-and-rice-large",
+        "description": "A large plate of grilled pork with rice.",
+        "price": 3.5,
+        "discount_price": null,
+        "stock_quantity": 50,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/1782272341_6a3b515586013.jpg"
+      },
+      {
+        "name": "Num Banh Chok Set (ឈុតនំបញ្ចុក)",
+        "slug": "num-banh-chok-set",
+        "description": "Rice noodles, curry and fresh vegetables, served separately.",
+        "price": 3.5,
+        "discount_price": null,
+        "stock_quantity": 19,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/1782272413_6a3b519d34c91.jpg"
+      },
+      {
+        "name": "Kuy Teav, Large (គុយទាវ ចានធំ)",
+        "slug": "kuy-teav-large",
+        "description": "A large bowl of noodle soup with pork and meatballs.",
+        "price": 4,
+        "discount_price": null,
+        "stock_quantity": 38,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/1782272470_6a3b51d65b099.jpg"
+      },
+      {
+        "name": "Chicken Porridge (បបរមាន់)",
+        "slug": "chicken-porridge",
+        "description": "Rice porridge with shredded chicken.",
+        "price": 3,
+        "discount_price": null,
+        "stock_quantity": 40,
+        "prep_time": 15,
+        "is_featured": true,
+        "image": "products/1782272571_6a3b523ba7b5d.jpg"
+      },
+      {
+        "name": "Pork Congee (បបរសាច់ជ្រូក)",
+        "slug": "pork-congee",
+        "description": "Smooth rice porridge with pork, egg and ginger.",
+        "price": 3.5,
+        "discount_price": null,
+        "stock_quantity": 40,
+        "prep_time": 15,
+        "is_featured": false,
+        "image": "products/1782272627_6a3b52737ac4f.jpg"
       }
     ]
   }
