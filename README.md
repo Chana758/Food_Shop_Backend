@@ -4,7 +4,7 @@ REST API for the Khmer-Fresh restaurant ordering system, built with **Laravel**.
 
 > ⚠️ **Practice / portfolio project.** All data is fake. Payments are simulated.
 
-🔗 **Live API:** https://food-shop-backend-xivl.onrender.com/api
+🔗 **Live API:** https://khmer-fresh-api.onrender.com/api
 
 ⏳ Hosted on a free plan. If the server has been idle, the first request can take about 50 seconds while it wakes up.
 

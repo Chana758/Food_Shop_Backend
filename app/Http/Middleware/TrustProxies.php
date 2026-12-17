@@ -14,7 +14,7 @@ class TrustProxies extends Middleware
      */
     // Render's proxy sits in front of the app on a private address. Without this every visitor
     // seems to have the same IP, and they would share one rate limit.
-    protected $proxies = ['10.0.0.0/8', '127.0.0.1'];
+    protected $proxies = ['REMOTE_ADDR', '10.0.0.0/8'];
 
     /**
      * The headers that should be used to detect proxies.
