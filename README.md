@@ -27,11 +27,7 @@ REST API for the Khmer-Fresh restaurant ordering system, built with **Laravel**.
 | Staff | `demo-staff@example.com` | `DemoStaff@2026` |
 | User  | `demo-user@example.com`  | `DemoUser@2026`  |
 
-Create them with:
-
-```bash
-php artisan db:seed --class=DemoUserSeeder
-```
+The demo accounts can use every page, but they can't delete, export or change accounts and settings (`ProtectDemo` middleware).
 
 ## Features
 
@@ -44,6 +40,8 @@ php artisan db:seed --class=DemoUserSeeder
 - Real-time events with Laravel Reverb
 - Reports, scheduled backups and soft delete
 - Role-based access (admin, staff, customer) with Laravel Sanctum
+- Row locks, so two orders can't take the last item or the same table
+- Feature tests for orders, payments, reservations and access rules
 
 ## Tech stack
 
@@ -65,18 +63,46 @@ composer install
 cp .env.example .env
 php artisan key:generate
 
-# Set DB_* values in .env, then:
-php artisan migrate --seed
-php artisan db:seed --class=DemoUserSeeder
+# Create a PostgreSQL database and set the DB_* values in .env, then:
+php artisan migrate --seed     # tables, demo accounts and demo data
 php artisan storage:link
-php artisan serve
+php artisan serve              # http://127.0.0.1:8000/api/ping
 ```
 
-## Free hosting notes (Render + Supabase)
+Optional, in another terminal:
+
+```bash
+php artisan schedule:work      # cancels unpaid KHQR orders after 3 minutes
+php artisan reverb:start       # live updates (set BROADCAST_DRIVER=reverb)
+```
+
+`migrate --seed` adds the demo data only when there are no products yet.
+
+## Tests
+
+```bash
+php artisan test
+```
+
+The tests use an in-memory SQLite database, so they never touch your own data.
+
+## Deploy (Render + Supabase)
+
+Render builds the `Dockerfile`. On every start, `docker/start.sh` runs the migrations, adds the demo data if the database is empty and starts the scheduler.
+
+| Variable | Value |
+| --- | --- |
+| `APP_KEY` | from `php artisan key:generate --show` (not your local key) |
+| `APP_ENV` / `APP_DEBUG` | `production` / `false` |
+| `APP_URL` | the Render address |
+| `DB_CONNECTION` | `pgsql` |
+| `DATABASE_URL` | the Supabase connection string (Session pooler) |
+| `MAIL_MAILER` | `log` |
+
+### Free plan notes
 
 - Render's free plan puts the server to sleep after 15 minutes without traffic, and the first request then takes about a minute. The frontend calls `GET /api/ping` as soon as it opens and shows a "waking up" notice while it waits.
-- To keep it awake, point a free pinger (for example cron-job.org or UptimeRobot) at `https://food-shop-backend-xivl.onrender.com/api/ping` every 10 minutes. `/api/ping` also runs `select 1`, so the Supabase free project does not pause after 7 days without activity.
-- The Laravel scheduler (`orders:expire-pending`) runs inside the container with `php artisan schedule:work` (see `Dockerfile`), because the free plan has no cron.
+- A free pinger (for example cron-job.org) can keep it awake by calling `/api/ping` every 10 minutes. The ping also runs a small query, so the free Supabase project stays active.
 - Render's disk is temporary: files uploaded to `storage/app/public` (product images, receipts, backups) are lost when the service restarts or redeploys.
 
 ## Security
