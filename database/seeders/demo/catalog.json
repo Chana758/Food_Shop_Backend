@@ -1,0 +1,386 @@
+[
+  {
+    "name": "Main Dish",
+    "slug": "main-dish",
+    "image": "categories/1779639904_Cate_Foods.jpg",
+    "description": "Authentic Cambodian main dishes.",
+    "products": [
+      {
+        "name": "Amok Trey (អាម៉ុកត្រី)",
+        "slug": "amok-trey",
+        "description": "Traditional Khmer fish curry steamed in banana leaves with coconut cream and kroeung spices. A signature Cambodian dish featuring fresh river fish in a creamy, aromatic custard infused with lemongrass, galangal, and kaffir lime leaves.",
+        "price": 2,
+        "discount_price": null,
+        "stock_quantity": 30,
+        "prep_time": 25,
+        "is_featured": true,
+        "image": "products/demo/food1.jpg"
+      },
+      {
+        "name": "Nom Banh Chok (នំបញ្ចុក)",
+        "slug": "nom-banh-chok",
+        "description": "Fresh rice noodles served with fish-based green curry gravy and an abundance of fresh vegetables. Often called 'Khmer noodles,' this breakfast favorite features handmade rice noodles topped with aromatic green fish curry made from lemongrass, turmeric, and kaffir lime.",
+        "price": 2.75,
+        "discount_price": null,
+        "stock_quantity": 45,
+        "prep_time": 20,
+        "is_featured": false,
+        "image": "products/demo/food2.jpg"
+      },
+      {
+        "name": "Bai Sach Chrouk (បាយសាច់ជ្រូក)",
+        "slug": "bai-sach-chrouk",
+        "description": "Grilled marinated pork over broken rice with pickled vegetables and cucumber. A beloved Cambodian breakfast dish featuring tender pork marinated in coconut milk, garlic, and soy sauce, grilled to perfection over charcoal.",
+        "price": 2.5,
+        "discount_price": null,
+        "stock_quantity": 40,
+        "prep_time": 15,
+        "is_featured": false,
+        "image": "products/demo/food3.jpg"
+      },
+      {
+        "name": "Lok Lak (លុកឡាក់)",
+        "slug": "lok-lak",
+        "description": "Stir-fried beef with Kampot pepper served on lettuce with tomato and lime-pepper sauce. Premium cubes of tender beef marinated in oyster sauce and famous Kampot black pepper, stir-fried to perfection.",
+        "price": 3.5,
+        "discount_price": null,
+        "stock_quantity": 25,
+        "prep_time": 20,
+        "is_featured": true,
+        "image": "products/demo/food4.jpg"
+      },
+      {
+        "name": "Bai Cha (បាយឆា)",
+        "slug": "bai-cha",
+        "description": "Cambodian fried rice with choice of protein, mixed vegetables, and aromatic seasonings. This flavorful dish features jasmine rice stir-fried with fresh vegetables, egg, garlic, and soy sauce.",
+        "price": 2.75,
+        "discount_price": 2.25,
+        "stock_quantity": 60,
+        "prep_time": 15,
+        "is_featured": false,
+        "image": "products/demo/food5.jpg"
+      },
+      {
+        "name": "Sach Ko Ang (សាច់គោអាំង)",
+        "slug": "sach-ko-ang",
+        "description": "Grilled beef marinated in Khmer spices, served with tangy dipping sauce. Succulent beef slices marinated in a blend of lemongrass, galangal, turmeric, and garlic, then grilled over charcoal for a smoky flavor.",
+        "price": 4.25,
+        "discount_price": null,
+        "stock_quantity": 35,
+        "prep_time": 25,
+        "is_featured": false,
+        "image": "products/demo/food6.jpg"
+      },
+      {
+        "name": "Mi Cha (មីឆា)",
+        "slug": "mi-cha",
+        "description": "Stir-fried egg noodles with vegetables and your choice of protein. Yellow wheat noodles wok-tossed with crisp vegetables, garlic, soy sauce, and oyster sauce.",
+        "price": 2.8,
+        "discount_price": null,
+        "stock_quantity": 50,
+        "prep_time": 15,
+        "is_featured": false,
+        "image": "products/demo/food7.jpg"
+      },
+      {
+        "name": "Kuy Teav (គុយទាវ)",
+        "slug": "kuy-teav",
+        "description": "Rice noodle soup with pork, shrimp, and bean sprouts in a flavorful broth. Cambodia's most popular breakfast soup featuring delicate rice noodles in a clear, aromatic pork bone broth slow-cooked for hours.",
+        "price": 2.25,
+        "discount_price": null,
+        "stock_quantity": 40,
+        "prep_time": 18,
+        "is_featured": true,
+        "image": "products/demo/food8.jpg"
+      }
+    ]
+  },
+  {
+    "name": "Soup",
+    "slug": "soup",
+    "image": "categories/1779640721_Cate_Soup.jpg",
+    "description": "Warm Khmer soups, sour, sweet and savoury.",
+    "products": [
+      {
+        "name": "Samlor Machu Prorlit (សម្លរម្ជូរព្រលិត)",
+        "slug": "samlor-machu-prorlit",
+        "description": "A sour and fragrant soup made with lemongrass, tamarind, and fresh herbs. Often includes fishfor flavor.",
+        "price": 1.5,
+        "discount_price": null,
+        "stock_quantity": 50,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/soup1.jpg"
+      },
+      {
+        "name": "Samlor Korkoo (សម្លរកកូរ)",
+        "slug": "samlor-korkoo",
+        "description": "Traditional Khmer vegetable soup with pork, eggplant, and fermented fish paste. Rich, earthy, and hearty.",
+        "price": 1.75,
+        "discount_price": null,
+        "stock_quantity": 60,
+        "prep_time": 10,
+        "is_featured": true,
+        "image": "products/demo/soup2.jpg"
+      },
+      {
+        "name": "Samlor Machu yun (សម្លរម្ជូរយួន)",
+        "slug": "samlor-machu-yun",
+        "description": "A tangy and sweet soup made with green mango, tomatoes, and a light fish broth. Perfect for a refreshing meal.",
+        "price": 1.6,
+        "discount_price": null,
+        "stock_quantity": 4,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/soup3.jpg"
+      },
+      {
+        "name": "Samlor Khor Trey (សម្លរខត្រី)",
+        "slug": "samlor-khor-trey",
+        "description": "Fish soup cooked with tamarind, lemongrass, and chili for a slightly spicy, sour, and aromatic flavor.",
+        "price": 2,
+        "discount_price": null,
+        "stock_quantity": 45,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/soup4.jpg"
+      },
+      {
+        "name": "Samlor Mroheu (សម្លរម្រះ)",
+        "slug": "samlor-mroheu",
+        "description": "A clear chicken soup infused with ginger, garlic, and fresh herbs. Light yet flavorful, ideal for all ages.",
+        "price": 1.8,
+        "discount_price": null,
+        "stock_quantity": 50,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/soup5.jpg"
+      },
+      {
+        "name": "Samlor Brawhar (សម្លរប្រហើរ)",
+        "slug": "samlor-brawhar",
+        "description": "Beef and vegetable soup with traditional Khmer spices and herbs, cooked slowly for a rich, savory taste.",
+        "price": 2.2,
+        "discount_price": 1.8,
+        "stock_quantity": 40,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/soup6.jpg"
+      },
+      {
+        "name": "Samlor Machu Kroeung (សម្លរម្ជូរគ្រឿង)",
+        "slug": "samlor-machu-kroeung",
+        "description": "A flavorful Khmer soup with a sour base made from tamarind and aromatic kroeung paste, usually with fish or chicken.",
+        "price": 1.9,
+        "discount_price": null,
+        "stock_quantity": 45,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/soup7.jpg"
+      },
+      {
+        "name": "Samlor Jing Chhay (សម្លរជីងឆាយ)",
+        "slug": "samlor-jing-chhay",
+        "description": "Spicy and fragrant chicken soup cooked with lemongrass, kaffir lime leaves, and turmeric. Rich in flavor and aroma.",
+        "price": 2.1,
+        "discount_price": null,
+        "stock_quantity": 50,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/soup8.jpg"
+      }
+    ]
+  },
+  {
+    "name": "Snack",
+    "slug": "snack",
+    "image": "categories/1779643492_Cate_Snacks.jpg",
+    "description": "Khmer street food for any time of day.",
+    "products": [
+      {
+        "name": "Num Akor (នំអាកោ)",
+        "slug": "num-akor",
+        "description": "Soft steamed rice cake made from fermented rice flour and coconut milk, with a sweet and slightly tangy flavor. These fluffy, cloud-like cakes have a unique texture and subtle sweetness.",
+        "price": 0.75,
+        "discount_price": null,
+        "stock_quantity": 90,
+        "prep_time": 5,
+        "is_featured": false,
+        "image": "products/demo/snack1.jpg"
+      },
+      {
+        "name": "Chek Chien (ចេកចៀន)",
+        "slug": "chek-chien",
+        "description": "Fried banana fritters coated in crispy rice flour batter — sweet, crunchy, and irresistible. Made with ripe local bananas dipped in a light, crispy batter and deep-fried until golden.",
+        "price": 0.75,
+        "discount_price": null,
+        "stock_quantity": 100,
+        "prep_time": 5,
+        "is_featured": false,
+        "image": "products/demo/snack2.jpg"
+      },
+      {
+        "name": "Num Ansom Chek (អន្សមចេក)",
+        "slug": "num-ansom-chek",
+        "description": "Banana sticky rice wrapped in banana leaf, a popular festival treat. Glutinous rice mixed with ripe banana and coconut, wrapped in banana leaves and steamed until tender.",
+        "price": 1,
+        "discount_price": null,
+        "stock_quantity": 60,
+        "prep_time": 10,
+        "is_featured": true,
+        "image": "products/demo/snack3.jpg"
+      },
+      {
+        "name": "Nom Krok (នំក្រុក)",
+        "slug": "nom-krok",
+        "description": "Coconut rice pancakes cooked in a special pan, crispy outside and soft inside. These bite-sized delights are made from rice flour and coconut milk.",
+        "price": 0.5,
+        "discount_price": null,
+        "stock_quantity": 120,
+        "prep_time": 8,
+        "is_featured": false,
+        "image": "products/demo/snack4.jpg"
+      },
+      {
+        "name": "Num Pang Sach Ko (នំបុ័ងសាច់គោ)",
+        "slug": "num-pang-sach-ko",
+        "description": "Cambodian beef baguette sandwich with pickled vegetables and herbs.",
+        "price": 1.5,
+        "discount_price": 1.2,
+        "stock_quantity": 50,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/snack5.jpg"
+      },
+      {
+        "name": "Kror Lan (ក្រឡាន)",
+        "slug": "kror-lan",
+        "description": "Traditional Khmer honeycomb cake made from rice flour, coconut milk, and palm sugar.",
+        "price": 0.8,
+        "discount_price": null,
+        "stock_quantity": 90,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/snack6.jpg"
+      },
+      {
+        "name": "Num Kong (នំកង)",
+        "slug": "num-kong",
+        "description": "Traditional Khmer donut made from glutinous rice flour.",
+        "price": 0.8,
+        "discount_price": null,
+        "stock_quantity": 0,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/snack7.jpg"
+      },
+      {
+        "name": "Num Kachay (នំកញ្ចាយ)",
+        "slug": "num-kachay",
+        "description": "Fried chive dumplings with crispy exterior and savory filling.",
+        "price": 0.75,
+        "discount_price": null,
+        "stock_quantity": 80,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/snack8.jpg"
+      }
+    ]
+  },
+  {
+    "name": "Dessert",
+    "slug": "dessert",
+    "image": "categories/1779640225_Cate-Dessert.jpg",
+    "description": "Traditional sweets with coconut and palm sugar.",
+    "products": [
+      {
+        "name": "Sankhya Lapov (សង្ក្យាល្ពៅ)",
+        "slug": "sankhya-lapov",
+        "description": "Steamed pumpkin custard made with eggs, coconut milk, and palm sugar. Soft, fragrant, and creamy — a classic Khmer dessert.",
+        "price": 1.25,
+        "discount_price": null,
+        "stock_quantity": 60,
+        "prep_time": 10,
+        "is_featured": true,
+        "image": "products/demo/dessert1.jpg"
+      },
+      {
+        "name": "Cha Houy Teuk (ឆាហ៊ុយទឹក)",
+        "slug": "cha-houy-teuk",
+        "description": "Colorful jelly dessert served with coconut milk, palm sugar syrup, and crushed ice. A refreshing sweet for hot days.",
+        "price": 1,
+        "discount_price": null,
+        "stock_quantity": 80,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/dessert2.jpg"
+      },
+      {
+        "name": "Bai Domnerb Dong (បាយដំណើបដូង)",
+        "slug": "bai-domnerb-dong",
+        "description": "Sticky rice cooked with ripe coconut, coconut milk, and sesame seeds. Served warm or cold.",
+        "price": 1.1,
+        "discount_price": 0.85,
+        "stock_quantity": 70,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/dessert3.jpg"
+      },
+      {
+        "name": "Banh Cha Neuk (បាញ់ឆាណឹក)",
+        "slug": "banh-cha-neuk",
+        "description": "Skewers marinated with traditional Khmer sweet, served sweet and flavorful.",
+        "price": 0.75,
+        "discount_price": null,
+        "stock_quantity": 2,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/dessert4.jpg"
+      },
+      {
+        "name": "Jek Ktis (ចេកខ្ទិះ)",
+        "slug": "jek-ktis",
+        "description": "Steamed Banana flour cake layered with palm sugar syrup — sweet, sticky, and aromatic.",
+        "price": 0.7,
+        "discount_price": null,
+        "stock_quantity": 100,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/dessert5.jpg"
+      },
+      {
+        "name": "Borbor jadov (បបរចាដូវ)",
+        "slug": "borbor-jadov",
+        "description": "Sweet mung bean porridge cooked in coconut milk, often topped with sesame seeds or fried shallots for aroma.",
+        "price": 0.9,
+        "discount_price": null,
+        "stock_quantity": 85,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/dessert6.jpg"
+      },
+      {
+        "name": "Borbor lot (បបរលត)",
+        "slug": "borbor-lot",
+        "description": "Steamed rice flour cake made with grated coconut and palm sugar. Soft, chewy, and lightly sweet.",
+        "price": 0.6,
+        "discount_price": null,
+        "stock_quantity": 95,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/dessert7.jpg"
+      },
+      {
+        "name": "Bor Bor SonDek (បបរសណ្ដែក)",
+        "slug": "bor-bor-sondek",
+        "description": "Sweet mung bean porridge cooked with coconut milk and palm sugar.",
+        "price": 0.9,
+        "discount_price": null,
+        "stock_quantity": 100,
+        "prep_time": 10,
+        "is_featured": false,
+        "image": "products/demo/dessert8.jpg"
+      }
+    ]
+  }
+]

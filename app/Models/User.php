@@ -45,4 +45,10 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
     ];
+
+    /** Shared accounts of the public demo (README): their password is public. */
+    public function isDemo(): bool
+    {
+        return str_starts_with($this->email, 'demo-') && str_ends_with($this->email, '@example.com');
+    }
 }
