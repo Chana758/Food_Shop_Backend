@@ -6,14 +6,36 @@ use App\Events\OrderPaid;
 use App\Events\OrderStatusChanged;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Services\BakongService;
+use App\Services\InventoryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use KHQR\BakongKHQR;
 
 class PaymentController extends Controller
 {
+    public function __construct(
+        private readonly BakongService $bakong,
+        private readonly InventoryService $inventory
+    ) {}
+
+    /** Marks the payment and its order paid, once. False when it was not pending any more. */
+    private function markPaid(Payment $payment): bool
+    {
+        return DB::transaction(function () use ($payment) {
+            $locked = Payment::lockForUpdate()->findOrFail($payment->id);
+            if ($locked->status !== 'pending') {
+                return false;
+            }
+
+            $locked->update(['status' => 'paid', 'paid_at' => now()]);
+            $locked->order->update(['status' => 'paid']);
+            $this->broadcastSafely(fn () => new OrderPaid($locked->order->fresh()));
+
+            return true;
+        });
+    }
+
     // Admin endpoints
 
     // Admin: list payments with filters, newest first.
@@ -27,12 +49,11 @@ class PaymentController extends Controller
                 ->when($request->date_from, fn($q) => $q->whereDate('created_at', '>=', $request->date_from))
                 ->when($request->date_to,   fn($q) => $q->whereDate('created_at', '<=', $request->date_to))
                 ->latest()
-                ->paginate($request->per_page ?? 15);
+                ->paginate($this->perPage($request, 15));
 
             return response()->json(['status' => 'success', 'data' => $payments], 200);
         } catch (\Throwable $th) {
-            Log::error('PaymentController@index: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -56,34 +77,15 @@ class PaymentController extends Controller
         }
 
         try {
-            $alreadyPaid = false;
-
-            DB::transaction(function () use ($payment, &$alreadyPaid) {
-                $locked = Payment::lockForUpdate()->findOrFail($payment->id);
-
-                if ($locked->status === 'paid') {
-                    $alreadyPaid = true;
-                    return;
-                }
-
-                $locked->update(['status' => 'paid', 'paid_at' => now()]);
-                $locked->order->update(['status' => 'paid']);
-            });
-
-            if (! $alreadyPaid) {
-                DB::afterCommit(function () use ($payment) {
-                    event(new OrderPaid($payment->order->fresh()));
-                });
-            }
+            $this->markPaid($payment);
 
             return response()->json([
                 'status'  => 'success',
                 'message' => 'Payment confirmed successfully.',
-                'data'    => $payment->fresh('order', 'user'),
+                'data'    => $payment->fresh(['order', 'user']),
             ], 200);
         } catch (\Throwable $th) {
-            Log::error('PaymentController@confirm: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -100,21 +102,23 @@ class PaymentController extends Controller
         try {
             DB::transaction(function () use ($payment) {
                 $payment->update(['status' => 'rejected']);
-                $payment->order->update(['status' => 'cancelled']);
+
+                $order = Order::lockForUpdate()->findOrFail($payment->order_id);
+                if (! in_array($order->status, ['paid', 'refunded', 'cancelled'], true)) {
+                    $this->inventory->restoreStock($order);
+                    $order->update(['status' => 'cancelled']);
+                }
             });
 
-            DB::afterCommit(function () use ($payment) {
-                event(new OrderStatusChanged($payment->order->fresh(), 'cancelled'));
-            });
+            $this->broadcastSafely(fn () => new OrderStatusChanged($payment->order->fresh(), 'cancelled'));
 
             return response()->json([
                 'status'  => 'success',
                 'message' => 'Payment rejected.',
-                'data'    => $payment->fresh('order', 'user'),
+                'data'    => $payment->fresh(['order', 'user']),
             ], 200);
         } catch (\Throwable $th) {
-            Log::error('PaymentController@reject: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -134,18 +138,15 @@ class PaymentController extends Controller
                 $payment->order->update(['status' => 'refunded']);
             });
 
-            DB::afterCommit(function () use ($payment) {
-                event(new OrderStatusChanged($payment->order->fresh(), 'refunded'));
-            });
+            $this->broadcastSafely(fn () => new OrderStatusChanged($payment->order->fresh(), 'refunded'));
 
             return response()->json([
                 'status'  => 'success',
                 'message' => 'Payment refunded successfully.',
-                'data'    => $payment->fresh('order', 'user'),
+                'data'    => $payment->fresh(['order', 'user']),
             ], 200);
         } catch (\Throwable $th) {
-            Log::error('PaymentController@refund: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -167,8 +168,7 @@ class PaymentController extends Controller
 
             return response()->json(['status' => 'success', 'message' => 'Payment deleted successfully.'], 200);
         } catch (\Throwable $th) {
-            Log::error('PaymentController@destroy: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -197,6 +197,14 @@ class PaymentController extends Controller
                     'status'  => 'error',
                     'message' => 'Unauthorized',
                 ], 403);
+            }
+
+            // A cancelled order already gave its stock back
+            if (in_array($order->status, ['cancelled', 'refunded'], true)) {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => "This order is {$order->status}, it can't be paid.",
+                ], 422);
             }
 
             $alreadyPaid = Payment::where('order_id', $order->id)
@@ -245,9 +253,7 @@ class PaymentController extends Controller
             });
 
             if ($markPaidNow) {
-                DB::afterCommit(function () use ($payment) {
-                    event(new OrderPaid($payment->order->fresh()));
-                });
+                $this->broadcastSafely(fn () => new OrderPaid($payment->order->fresh()));
             }
 
             return response()->json([
@@ -259,8 +265,7 @@ class PaymentController extends Controller
             if ($receiptPath) {
                 Storage::disk('public')->delete($receiptPath);
             }
-            Log::error('PaymentController@store: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -279,88 +284,26 @@ class PaymentController extends Controller
             ]);
         }
 
-        if (! $payment->transaction_ref) {
+        // Rejected (the order was cancelled) or refunded: never paid again by itself
+        if ($payment->status !== 'pending' || ! $payment->transaction_ref) {
             return response()->json([
                 'status'  => 'success',
                 'paid'    => false,
-                'message' => 'No transaction reference — awaiting admin confirmation.',
+                'message' => 'Nothing to check — an admin can confirm it by hand.',
             ]);
         }
 
-        try {
-            $bakong = new BakongKHQR(config('services.bakong.token'));
-            $result = $bakong->checkTransactionByMD5($payment->transaction_ref);
-
-            $responseCode = $result->responseCode ?? ($result->status->code ?? null);
-
-            // responseCode 0 only means the API call succeeded; require data
-            $transactionData = $result->data ?? null;
-
-            // Amount must match, to avoid confirming the wrong payment
-            $amountMatches = $transactionData
-                && isset($transactionData->amount)
-                && abs((float) $transactionData->amount - (float) $payment->amount) < 0.01;
-
-            Log::info('Bakong checkStatus debug', [
-                'payment_id'      => $payment->id,
-                'transaction_ref' => $payment->transaction_ref,
-                'response_code'   => $responseCode,
-                'bakong_amount'   => $transactionData->amount ?? null,
-                'bakong_currency' => $transactionData->currency ?? null,
-                'expected_amount' => (float) $payment->amount,
-                'amount_matches'  => $amountMatches,
-                'has_data'        => (bool) $transactionData,
-            ]);
-
-            if ($responseCode === 0 && $transactionData && $amountMatches) {
-                $alreadyPaid = false;
-
-                DB::transaction(function () use ($payment, &$alreadyPaid) {
-                    $locked = Payment::lockForUpdate()->findOrFail($payment->id);
-
-                    if ($locked->status === 'paid') {
-                        $alreadyPaid = true;
-                        return;
-                    }
-
-                    $locked->update(['status' => 'paid', 'paid_at' => now()]);
-                    $locked->order->update(['status' => 'paid']);
-                });
-
-                if (! $alreadyPaid) {
-                    DB::afterCommit(function () use ($payment) {
-                        event(new OrderPaid($payment->order->fresh()));
-                    });
-                }
-
-                return response()->json([
-                    'status' => 'success',
-                    'paid'   => true,
-                    'data'   => $payment->fresh('order'),
-                ]);
-            }
-
-            Log::warning('Bakong checkStatus: not marked paid', [
-                'payment_id'       => $payment->id,
-                'response_code_ok' => $responseCode === 0,
-                'has_data'         => (bool) $transactionData,
-                'amount_matches'   => $amountMatches,
-            ]);
-
-            return response()->json(['status' => 'success', 'paid' => false]);
-        } catch (\Throwable $th) {
-            Log::error('Bakong checkStatus failed', [
-                'payment_id' => $payment->id,
-                'message'    => $th->getMessage(),
-                'trace'      => $th->getTraceAsString(),
-            ]);
-
-            return response()->json([
-                'status'  => 'success',
-                'paid'    => false,
-                'message' => 'Bakong API unavailable — admin can confirm manually.',
-            ]);
+        if ($this->bakong->matches($this->bakong->findPayment($payment->transaction_ref), (float) $payment->amount)) {
+            $this->markPaid($payment);
         }
+
+        $payment->refresh();
+
+        return response()->json([
+            'status' => 'success',
+            'paid'   => $payment->status === 'paid',
+            'data'   => $payment->load('order'),
+        ]);
     }
 
     // List my payments, newest first.
@@ -371,12 +314,11 @@ class PaymentController extends Controller
                 ->where('user_id', auth()->id())
                 ->when($request->status, fn($q) => $q->where('status', $request->status))
                 ->latest()
-                ->paginate($request->per_page ?? 10);
+                ->paginate($this->perPage($request, 10));
 
             return response()->json(['status' => 'success', 'data' => $payments], 200);
         } catch (\Throwable $th) {
-            Log::error('PaymentController@myPayments: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -412,8 +354,7 @@ class PaymentController extends Controller
                 'data'    => $payment->fresh(),
             ], 200);
         } catch (\Throwable $th) {
-            Log::error('PaymentController@uploadReceipt: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -451,8 +392,7 @@ class PaymentController extends Controller
 
             return response()->json(['status' => 'success', 'data' => $stats], 200);
         } catch (\Throwable $th) {
-            Log::error('PaymentController@stats: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 }

@@ -209,17 +209,7 @@ class DashboardController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            \Log::error('DashboardController@stats error: ' . $th->getMessage(), [
-                'file' => $th->getFile(),
-                'line' => $th->getLine(),
-            ]);
-
-            return response()->json([
-                'status'  => 'error',
-                'message' => app()->isLocal()
-                    ? $th->getMessage()          // Dev: show detail
-                    : 'Dashboard data unavailable.', // Prod: hide detail
-            ], 500);
+            return $this->fail($th);
         }
     }
 

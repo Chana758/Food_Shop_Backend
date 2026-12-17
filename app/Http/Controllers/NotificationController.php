@@ -17,7 +17,7 @@ class NotificationController extends Controller
                 ->when($request->type, fn($q) => $q->where('type', $request->type))
                 ->when($request->unread_only, fn($q) => $q->where('is_read', false))
                 ->latest()
-                ->paginate($request->per_page ?? 20);
+                ->paginate($this->perPage($request, 20));
 
             $unreadCount = Notification::where('user_id', Auth::id())
                 ->where('is_read', false)
@@ -30,8 +30,7 @@ class NotificationController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('NotificationController@index: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -47,8 +46,7 @@ class NotificationController extends Controller
             return response()->json(['status' => 'success', 'data' => $notification->fresh()], 200);
 
         } catch (\Throwable $th) {
-            Log::error('NotificationController@show: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -81,8 +79,7 @@ class NotificationController extends Controller
             ], 201);
 
         } catch (\Throwable $th) {
-            Log::error('NotificationController@store: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -100,8 +97,7 @@ class NotificationController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('NotificationController@markAsRead: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -122,8 +118,7 @@ class NotificationController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('NotificationController@markAllAsRead: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -139,8 +134,7 @@ class NotificationController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('NotificationController@destroy: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 }

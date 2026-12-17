@@ -50,7 +50,7 @@ class OrderItemController extends Controller
         $discount = min((float) $order->discount_amount, $itemsTotal);
 
         $order->update([
-            'total_amount' => round($itemsTotal - $discount + $deliveryFee, 2),
+            'total_amount' => round($itemsTotal - $discount + $deliveryFee + (float) $order->tax_amount, 2),
         ]);
     }
 
@@ -86,10 +86,10 @@ class OrderItemController extends Controller
                 $product = Product::lockForUpdate()->find($validated['product_id']);
 
                 if (! $product) {
-                    throw new \Exception("Product #{$validated['product_id']} not found.");
+                    abort(422, 'This product is no longer available.');
                 }
                 if ($product->stock_quantity < $validated['quantity']) {
-                    throw new \Exception("Insufficient stock for: {$product->name}.");
+                    abort(422, "Insufficient stock for: {$product->name}.");
                 }
 
                 $price    = $this->effectiveUnitPrice($product);
@@ -115,8 +115,7 @@ class OrderItemController extends Controller
                 'data'   => $item->load('product'),
             ], 201);
         } catch (\Throwable $th) {
-            Log::error('OrderItemController@store: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -134,11 +133,11 @@ class OrderItemController extends Controller
         try {
             DB::transaction(function () use ($validated, $orderItem, $order) {
                 if (isset($validated['quantity']) && $validated['quantity'] !== $orderItem->quantity) {
-                    $product = Product::lockForUpdate()->find($orderItem->product_id);
+                    $product = Product::withTrashed()->lockForUpdate()->findOrFail($orderItem->product_id);
                     $diff    = $validated['quantity'] - $orderItem->quantity; // +N needs more stock
 
                     if ($diff > 0 && $product->stock_quantity < $diff) {
-                        throw new \Exception("Insufficient stock for: {$product->name}.");
+                        abort(422, "Insufficient stock for: {$product->name}.");
                     }
 
                     // Negative diff restores stock
@@ -162,8 +161,7 @@ class OrderItemController extends Controller
                 'data'   => $orderItem->fresh('product'),
             ], 200);
         } catch (\Throwable $th) {
-            Log::error('OrderItemController@update: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -175,7 +173,7 @@ class OrderItemController extends Controller
 
         try {
             DB::transaction(function () use ($orderItem, $order) {
-                Product::where('id', $orderItem->product_id)
+                Product::withTrashed()->where('id', $orderItem->product_id)
                     ->increment('stock_quantity', $orderItem->quantity);
 
                 $orderItem->delete();
@@ -188,8 +186,7 @@ class OrderItemController extends Controller
                 'message' => 'Item removed from order.',
             ], 200);
         } catch (\Throwable $th) {
-            Log::error('OrderItemController@destroy: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 }

@@ -15,7 +15,7 @@ class CategoryController extends Controller
     public function index(Request $request)
     {
         try {
-            $perPage = $request->query('per_page', 15);
+            $perPage = $this->perPage($request);
             $search  = $request->query('search', '');
 
             // case-insensitive on PostgreSQL too
@@ -26,6 +26,7 @@ class CategoryController extends Controller
                 $query->where('name', $like, "%{$search}%")
                     ->orWhere('description', $like, "%{$search}%");
             })
+            ->orderBy('id')
             ->paginate($perPage);
 
             return response()->json([
@@ -34,10 +35,7 @@ class CategoryController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Failed to fetch categories: ' . $th->getMessage()
-            ], 500);
+            return $this->fail($th, 'Failed to fetch categories.');
         }
     }
 
@@ -69,10 +67,7 @@ class CategoryController extends Controller
             ], 201);
 
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Failed to create category: ' . $th->getMessage()
-            ], 500);
+            return $this->fail($th, 'Failed to create category.');
         }
     }
 
@@ -128,10 +123,7 @@ class CategoryController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Failed to update category: ' . $th->getMessage()
-            ], 500);
+            return $this->fail($th, 'Failed to update category.');
         }
     }
 
@@ -149,10 +141,7 @@ class CategoryController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Failed to delete category: ' . $th->getMessage()
-            ], 500);
+            return $this->fail($th, 'Failed to delete category.');
         }
     }
 
@@ -179,10 +168,7 @@ class CategoryController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage()
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -200,10 +186,7 @@ class CategoryController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage()
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -245,10 +228,7 @@ class CategoryController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage()
-            ], 500);
+            return $this->fail($th);
         }
     }
 }

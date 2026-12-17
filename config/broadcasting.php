@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'default' => env('BROADCAST_DRIVER', 'reverb'),
+    'default' => env('BROADCAST_DRIVER', 'log'),
 
     'connections' => [
 
@@ -16,7 +16,8 @@ return [
                 'scheme' => env('REVERB_SCHEME', 'http'),
                 'useTLS' => env('REVERB_SCHEME', 'http') === 'https',
             ],
-            'client_options' => [],
+            // Don't let a customer wait for a Reverb server that is down
+            'client_options' => ['connect_timeout' => 2, 'timeout' => 4],
         ],
 
         'pusher' => [

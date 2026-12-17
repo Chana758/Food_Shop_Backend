@@ -8,11 +8,12 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Rider;
+use App\Services\BakongService;
 use App\Services\InventoryService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use KHQR\BakongKHQR;
 
 class OrderController extends Controller
 {
@@ -46,7 +47,8 @@ class OrderController extends Controller
     private const STOCK_SHORTAGE_NOTE_PREFIX = '⚠️ STOCK SHORTAGE — verify fulfillment: ';
 
     public function __construct(
-        private readonly InventoryService $inventory
+        private readonly InventoryService $inventory,
+        private readonly BakongService $bakong
     ) {}
 
     // Delivery fee from config/pricing.php
@@ -61,14 +63,9 @@ class OrderController extends Controller
         return (float) config('pricing.free_delivery_threshold', 20.00);
     }
 
-    // Broadcast OrderStatusChanged without failing the request
-    private function safeBroadcast(Order $order, string $newStatus): void
+    private function broadcastStatus(Order $order, string $newStatus): void
     {
-        try {
-            event(new OrderStatusChanged($order, $newStatus));
-        } catch (\Throwable $th) {
-            Log::warning("OrderController: broadcast failed for order #{$order->id} (status: {$newStatus}) — {$th->getMessage()}");
-        }
+        $this->broadcastSafely(fn () => new OrderStatusChanged($order->fresh(), $newStatus));
     }
 
     // Unit price with valid discount applied
@@ -93,6 +90,22 @@ class OrderController extends Controller
             ->update(['status' => 'rejected']);
     }
 
+    // Everything that goes with cancelling: stock back, pending payments rejected, rider free again
+    private function cancelOrder(Order $order): void
+    {
+        $this->inventory->restoreStock($order);
+        $this->voidPendingPayments($order);
+        $this->releaseRider($order);
+        $order->update(['status' => 'cancelled']);
+    }
+
+    private function releaseRider(Order $order): void
+    {
+        if ($order->rider_id && ! in_array($order->delivery_status, ['delivered', 'failed'], true)) {
+            Rider::where('id', $order->rider_id)->where('status', 'busy')->update(['status' => 'available']);
+        }
+    }
+
     // Admin endpoints
 
     // Admin: list orders with filters, newest first.
@@ -108,7 +121,7 @@ class OrderController extends Controller
                 ->when($request->date_from,       fn($q) => $q->whereDate('created_at', '>=', $request->date_from))
                 ->when($request->date_to,         fn($q) => $q->whereDate('created_at', '<=', $request->date_to))
                 ->latest()
-                ->paginate($request->per_page ?? 15);
+                ->paginate($this->perPage($request, 15));
 
             return response()->json([
                 'status' => 'success',
@@ -116,20 +129,16 @@ class OrderController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('OrderController@index: ' . $th->getMessage());
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage(),
-            ], 500);
+            return $this->fail($th);
         }
     }
 
-    // Show one order (owner or admin).
+    // Show one order (owner, admin or staff).
     public function show(Order $order)
     {
         $user = auth()->user();
 
-        if ($user->role !== 'admin' && $order->user_id !== $user->id) {
+        if (! in_array($user->role, ['admin', 'staff'], true) && $order->user_id !== $user->id) {
             return response()->json([
                 'status'  => 'error',
                 'message' => 'Unauthorized',
@@ -142,51 +151,42 @@ class OrderController extends Controller
         ], 200);
     }
 
-    // Admin: update status, table or notes (cancel restores stock).
+    // Admin / staff: update status, table or notes (cancel restores stock).
     public function update(Request $request, Order $order)
     {
-        try {
-            $validated = $request->validate([
-                'status'   => 'sometimes|in:' . implode(',', self::ADMIN_UPDATABLE_STATUSES),
-                'table_id' => 'nullable|exists:tables,id',
-                'notes'    => 'nullable|string',
-            ]);
+        $validated = $request->validate([
+            'status'   => 'sometimes|in:' . implode(',', self::ADMIN_UPDATABLE_STATUSES),
+            'table_id' => 'nullable|exists:tables,id',
+            'notes'    => 'nullable|string',
+        ]);
 
+        try {
             DB::transaction(function () use ($order, $validated) {
-                if (
-                    ($validated['status'] ?? null) === 'cancelled' &&
-                    $order->status !== 'cancelled'
-                ) {
-                    $this->inventory->restoreStock($order);
-                    $this->voidPendingPayments($order);
+                $order  = Order::lockForUpdate()->findOrFail($order->id);
+                $status = $validated['status'] ?? $order->status;
+
+                // Paid, refunded and cancelled are final: money and stock are already settled
+                if ($status !== $order->status && in_array($order->status, self::STOCK_ALREADY_SETTLED_STATUSES, true)) {
+                    abort(422, "This order is already {$order->status}, its status can't be changed.");
+                }
+
+                if ($status === 'cancelled' && $order->status !== 'cancelled') {
+                    $this->cancelOrder($order);
                 }
                 $order->update($validated);
             });
 
             if (isset($validated['status'])) {
-                DB::afterCommit(function () use ($order, $validated) {
-                    $this->safeBroadcast($order->fresh(), $validated['status']);
-                });
+                $this->broadcastStatus($order, $validated['status']);
             }
 
             return response()->json([
                 'status'  => 'success',
                 'message' => 'Order updated successfully.',
-                'data'    => $order->fresh('items.product', 'table', 'user', 'rider'),
+                'data'    => $order->fresh(['items.product', 'table', 'user', 'rider']),
             ], 200);
-
-        } catch (\Illuminate\Validation\ValidationException $ve) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $ve->getMessage(),
-                'errors'  => $ve->errors(),
-            ], 422);
         } catch (\Throwable $th) {
-            Log::error('OrderController@update: ' . $th->getMessage());
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage(),
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -204,6 +204,7 @@ class OrderController extends Controller
             DB::transaction(function () use ($order) {
                 if (! in_array($order->status, self::STOCK_ALREADY_SETTLED_STATUSES)) {
                     $this->inventory->restoreStock($order);
+                    $this->releaseRider($order);
                 }
                 $order->delete();
             });
@@ -214,11 +215,7 @@ class OrderController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('OrderController@destroy: ' . $th->getMessage());
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage(),
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -233,6 +230,13 @@ class OrderController extends Controller
             return response()->json([
                 'status'  => 'error',
                 'message' => 'Only delivery orders can be assigned a rider.',
+            ], 422);
+        }
+
+        if (in_array($order->status, ['cancelled', 'refunded'], true)) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Cannot assign rider — this order is ' . $order->status . '.',
             ], 422);
         }
 
@@ -259,7 +263,7 @@ class OrderController extends Controller
 
         try {
             DB::transaction(function () use ($order, $validated) {
-                if ($order->rider_id && $order->rider_id !== $validated['rider_id']) {
+                if ($order->rider_id && (int) $order->rider_id !== (int) $validated['rider_id']) {
                     Rider::where('id', $order->rider_id)->update(['status' => 'available']);
                 }
 
@@ -271,9 +275,7 @@ class OrderController extends Controller
                 Rider::where('id', $validated['rider_id'])->update(['status' => 'busy']);
             });
 
-            DB::afterCommit(function () use ($order) {
-                $this->safeBroadcast($order->fresh('rider'), 'assigned');
-            });
+            $this->broadcastStatus($order, 'assigned');
 
             return response()->json([
                 'status'  => 'success',
@@ -282,11 +284,7 @@ class OrderController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('OrderController@assignRider: ' . $th->getMessage());
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage(),
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -336,9 +334,7 @@ class OrderController extends Controller
                 }
             });
 
-            DB::afterCommit(function () use ($order, $validated) {
-                $this->safeBroadcast($order->fresh('rider'), $validated['delivery_status']);
-            });
+            $this->broadcastStatus($order, $validated['delivery_status']);
 
             return response()->json([
                 'status'  => 'success',
@@ -347,11 +343,7 @@ class OrderController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('OrderController@updateDeliveryStatus: ' . $th->getMessage());
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage(),
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -390,12 +382,13 @@ class OrderController extends Controller
                 foreach ($validated['items'] as $item) {
                     $product = Product::lockForUpdate()->find($item['product_id']);
 
-                    if (! $product) {
-                        throw new \Exception("Product #{$item['product_id']} not found.");
+                    // Deleted or switched off since the customer opened the menu
+                    if (! $product || ! $product->is_active) {
+                        abort(422, 'A product in this order is no longer available.');
                     }
 
                     if ($product->stock_quantity < $item['quantity']) {
-                        throw new \Exception("Insufficient stock for: {$product->name}.");
+                        abort(422, "Insufficient stock for: {$product->name}.");
                     }
 
                     $price        = $this->effectiveUnitPrice($product);
@@ -454,12 +447,7 @@ class OrderController extends Controller
                 return $order;
             });
 
-            DB::afterCommit(function () use ($order) {
-                $this->safeBroadcast(
-                    $order->fresh('items.product', 'table', 'user', 'rider'),
-                    'created'
-                );
-            });
+            $this->broadcastStatus($order, 'created');
 
             return response()->json([
                 'status' => 'success',
@@ -467,15 +455,14 @@ class OrderController extends Controller
             ], 201);
 
         } catch (\Throwable $th) {
-            Log::error('OrderController@store: ' . $th->getMessage());
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage(),
-            ], 500);
+            return $this->fail($th);
         }
     }
 
-    // Create a paid order once Bakong confirms KHQR payment (lock per ref; stock never rolls back Order + Payment).
+    /**
+     * Create a paid order once Bakong confirms the KHQR payment. The checkout page calls it every
+     * few seconds with the MD5 of its QR; until the money arrives the answer is { paid: false }.
+     */
     public function storeIfKhqrPaid(Request $request)
     {
         $validated = $request->validate([
@@ -487,204 +474,118 @@ class OrderController extends Controller
             'items'              => 'required|array|min:1',
             'items.*.product_id' => 'required|exists:products,id',
             'items.*.quantity'   => 'required|integer|min:1',
-            'transaction_ref'    => 'required|string',
+            'transaction_ref'    => 'required|string|max:64',
         ]);
 
-        $ref      = $validated['transaction_ref'];
-        $lockName = 'khqr_ref_' . $ref;
-        // Named lock per transaction_ref (waits up to 10s)
-        $gotLock = DB::selectOne('SELECT GET_LOCK(?, 10) as locked', [$lockName])->locked;
+        $ref  = $validated['transaction_ref'];
+        // Two polls at the same moment must not create two orders
+        $lock = Cache::lock("khqr:{$ref}", 30);
 
-        if (! $gotLock) {
-            Log::warning("storeIfKhqrPaid: could not acquire lock for ref {$ref} — treating as concurrent duplicate request.");
-            $existing = Payment::where('transaction_ref', $ref)->where('status', 'paid')->first();
-            if ($existing) {
-                return response()->json([
-                    'status' => 'success',
-                    'paid'   => true,
-                    'data'   => $existing->order->load('items.product', 'table', 'user', 'rider'),
-                ], 200);
-            }
-            return response()->json(['status' => 'success', 'paid' => false], 200);
+        if (! $lock->get()) {
+            return response()->json(['status' => 'success', 'paid' => false], 200); // the next poll gets the order
         }
 
         try {
-            // 1. Idempotency guard
-            $existing = Payment::where('transaction_ref', $ref)
-                ->where('status', 'paid')
-                ->first();
+            if ($existing = Payment::where('transaction_ref', $ref)->first()) {
+                abort_if($existing->user_id !== auth()->id(), 403, 'This payment belongs to another order.');
 
-            if ($existing) {
-                return response()->json([
-                    'status' => 'success',
-                    'paid'   => true,
-                    'data'   => $existing->order->load('items.product', 'table', 'user', 'rider'),
-                ], 200);
+                return $existing->status === 'paid'
+                    ? $this->khqrPaid($existing->order, 200)
+                    : response()->json(['status' => 'success', 'paid' => false], 200);
             }
 
-            // 2. Calculate amount server-side
-            $totalAmount = 0;
+            // The server works out the price itself
+            $products = Product::withTrashed()->findMany(array_column($validated['items'], 'product_id'))->keyBy('id');
+            $subtotal = 0;
             foreach ($validated['items'] as $item) {
-                $product = Product::find($item['product_id']);
-                if (! $product) {
-                    return response()->json([
-                        'status'  => 'error',
-                        'message' => "Product #{$item['product_id']} not found.",
-                    ], 422);
-                }
-                $totalAmount += $this->effectiveUnitPrice($product) * $item['quantity'];
+                $subtotal += $this->effectiveUnitPrice($products[$item['product_id']]) * $item['quantity'];
             }
 
-            $deliveryFee = ($validated['order_type'] === 'delivery'
-                && $totalAmount > 0
-                && $totalAmount < $this->freeDeliveryThreshold())
+            $deliveryFee = $validated['order_type'] === 'delivery' && $subtotal > 0 && $subtotal < $this->freeDeliveryThreshold()
                 ? $this->deliveryFee()
                 : 0;
+            $total = round($subtotal + $deliveryFee, 2);
 
-            $finalTotal = round($totalAmount + $deliveryFee, 2);
-
-            // 3. Verify with Bakong KHQR Open API
-            $bakong = new BakongKHQR(config('services.bakong.token'));
-            $result = $bakong->checkTransactionByMD5($ref);
-
-            $responseCode    = $result->responseCode ?? ($result->status->code ?? null);
-            $transactionData = $result->data ?? null;
-
-            $amountMatches = $transactionData
-                && isset($transactionData->amount)
-                && abs((float) $transactionData->amount - $finalTotal) < 0.01;
-
-            Log::info('Bakong storeIfKhqrPaid debug', [
-                'transaction_ref' => $ref,
-                'response_code'   => $responseCode,
-                'bakong_amount'   => $transactionData->amount ?? null,
-                'bakong_currency' => $transactionData->currency ?? null,
-                'expected_amount' => $finalTotal,
-                'amount_matches'  => $amountMatches,
-                'has_data'        => (bool) $transactionData,
-            ]);
-
-            if ($responseCode !== 0 || ! $transactionData || ! $amountMatches) {
-                Log::warning('Bakong storeIfKhqrPaid: not marked paid', [
-                    'transaction_ref'  => $ref,
-                    'response_code_ok' => $responseCode === 0,
-                    'has_data'         => (bool) $transactionData,
-                    'amount_matches'   => $amountMatches,
-                ]);
+            if (! $this->bakong->matches($this->bakong->findPayment($ref), $total)) {
                 return response()->json(['status' => 'success', 'paid' => false], 200);
             }
 
-            // 4. Bakong confirmed payment: Order + Payment must always be saved
+            // The money arrived: the order is always saved, even when stock ran out meanwhile
+            $order = $this->savePaidKhqrOrder($validated, $total, $ref);
+            $this->broadcastSafely(fn () => new OrderPaid($order->fresh()));
+
+            return $this->khqrPaid($order, 201);
+        } catch (\Throwable $th) {
+            return $this->fail($th);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function khqrPaid(Order $order, int $status)
+    {
+        return response()->json([
+            'status' => 'success',
+            'paid'   => true,
+            'data'   => $order->load('items.product', 'table', 'user', 'rider'),
+        ], $status);
+    }
+
+    private function savePaidKhqrOrder(array $validated, float $total, string $ref): Order
+    {
+        return DB::transaction(function () use ($validated, $total, $ref) {
+            $order = Order::create([
+                'user_id'          => auth()->id(),
+                'order_type'       => $validated['order_type'],
+                'status'           => 'paid',
+                'total_amount'     => $total,
+                'discount_amount'  => 0,
+                'notes'            => $validated['notes'] ?? null,
+                'customer_name'    => $validated['customer_name']    ?? null,
+                'customer_phone'   => $validated['customer_phone']   ?? null,
+                'delivery_address' => $validated['delivery_address'] ?? null,
+                'delivery_status'  => $validated['order_type'] === 'delivery' ? 'unassigned' : null,
+            ]);
+
+            Payment::create([
+                'order_id'        => $order->id,
+                'user_id'         => auth()->id(),
+                'amount'          => $total,
+                'method'          => 'khqr',
+                'status'          => 'paid',
+                'transaction_ref' => $ref,
+                'paid_at'         => now(),
+            ]);
 
             $shortages = [];
+            foreach ($validated['items'] as $item) {
+                $product = Product::withTrashed()->lockForUpdate()->findOrFail($item['product_id']);
+                $price   = $this->effectiveUnitPrice($product);
+                $stock   = max(0, (int) $product->stock_quantity);
 
-            $order = DB::transaction(function () use ($validated, $finalTotal, $ref, &$shortages) {
-
-                // 4a. Create Order + Payment first (never rolled back by stock)
-                $order = Order::create([
-                    'user_id'          => auth()->id(),
-                    'order_type'       => $validated['order_type'],
-                    'status'           => 'paid',
-                    'total_amount'     => $finalTotal,
-                    'discount_amount'  => 0,
-                    'notes'            => $validated['notes'] ?? null,
-                    'customer_name'    => $validated['customer_name']    ?? null,
-                    'customer_phone'   => $validated['customer_phone']   ?? null,
-                    'delivery_address' => $validated['delivery_address'] ?? null,
-                    'delivery_status'  => $validated['order_type'] === 'delivery' ? 'unassigned' : null,
-                ]);
-
-                Payment::create([
-                    'order_id'        => $order->id,
-                    'user_id'         => auth()->id(),
-                    'amount'          => $finalTotal,
-                    'method'          => 'khqr',
-                    'status'          => 'paid',
-                    'transaction_ref' => $ref,
-                    'paid_at'         => now(),
-                ]);
-
-                // 4b. Best-effort stock decrement (clamp at 0, never throws)
-                foreach ($validated['items'] as $item) {
-                    $product = Product::lockForUpdate()->find($item['product_id']);
-
-                    $price        = $product ? $this->effectiveUnitPrice($product) : 0;
-                    $requestedQty = $item['quantity'];
-                    $availableQty = $product ? max(0, (int) $product->stock_quantity) : 0;
-
-                    if (! $product || $availableQty < $requestedQty) {
-                        $shortages[] = [
-                            'product_id'   => $item['product_id'],
-                            'product_name' => $product->name ?? "#{$item['product_id']}",
-                            'requested'    => $requestedQty,
-                            'available'    => $availableQty,
-                        ];
-                    }
-
-                    $order->items()->create([
-                        'product_id' => $item['product_id'],
-                        'price'      => $price,
-                        'quantity'   => $requestedQty,
-                        'subtotal'   => $price * $requestedQty,
-                    ]);
-
-                    if ($product) {
-                        // Clamp at 0
-                        $product->update([
-                            'stock_quantity' => max(0, $availableQty - $requestedQty),
-                        ]);
-                    }
+                if ($stock < $item['quantity']) {
+                    $shortages[] = "{$product->name} (need {$item['quantity']}, had {$stock})";
                 }
 
-                // 4c. Flag order if stock was short
-                if (! empty($shortages)) {
-                    $summary = collect($shortages)
-                        ->map(fn($s) => "{$s['product_name']} (need {$s['requested']}, had {$s['available']})")
-                        ->implode('; ');
-
-                    $order->update([
-                        'notes' => self::STOCK_SHORTAGE_NOTE_PREFIX . $summary
-                            . ($order->notes ? " | {$order->notes}" : ''),
-                    ]);
-                }
-
-                return $order;
-            });
-
-            if (! empty($shortages)) {
-                // Separate critical alert for oversold stock
-                Log::critical('storeIfKhqrPaid: order paid but stock oversold', [
-                    'order_id'        => $order->id,
-                    'transaction_ref' => $ref,
-                    'shortages'       => $shortages,
+                $order->items()->create([
+                    'product_id' => $product->id,
+                    'price'      => $price,
+                    'quantity'   => $item['quantity'],
+                    'subtotal'   => round($price * $item['quantity'], 2),
                 ]);
+                $product->update(['stock_quantity' => max(0, $stock - $item['quantity'])]);
             }
 
-            DB::afterCommit(function () use ($order) {
-                try {
-                    event(new OrderPaid($order->fresh('items.product', 'table', 'user', 'rider')));
-                } catch (\Throwable $th) {
-                    Log::warning("storeIfKhqrPaid: broadcast failed #{$order->id} — {$th->getMessage()}");
-                }
-            });
+            if ($shortages) {
+                $order->update([
+                    'notes' => self::STOCK_SHORTAGE_NOTE_PREFIX . implode('; ', $shortages)
+                        . ($order->notes ? " | {$order->notes}" : ''),
+                ]);
+                Log::critical('KHQR order paid but stock was short', ['order_id' => $order->id, 'shortages' => $shortages]);
+            }
 
-            return response()->json([
-                'status' => 'success',
-                'paid'   => true,
-                'data'   => $order->load('items.product', 'table', 'user', 'rider'),
-            ], 201);
-
-        } catch (\Throwable $th) {
-            // Last resort: log ref for manual reconciliation
-            Log::critical('storeIfKhqrPaid: unexpected failure AFTER Bakong may have confirmed payment — manual reconciliation may be required', [
-                'transaction_ref' => $ref,
-                'error'           => $th->getMessage(),
-            ]);
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
-        } finally {
-            // Always release the lock
-            DB::statement('SELECT RELEASE_LOCK(?)', [$lockName]);
-        }
+            return $order;
+        });
     }
 
     // List my orders, newest first.
@@ -696,7 +597,7 @@ class OrderController extends Controller
                 ->when($request->status,     fn($q) => $q->where('status',     $request->status))
                 ->when($request->order_type, fn($q) => $q->where('order_type', $request->order_type))
                 ->latest()
-                ->paginate($request->per_page ?? 10);
+                ->paginate($this->perPage($request, 10));
 
             return response()->json([
                 'status' => 'success',
@@ -704,11 +605,7 @@ class OrderController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('OrderController@myOrders: ' . $th->getMessage());
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage(),
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -722,36 +619,24 @@ class OrderController extends Controller
             ], 403);
         }
 
-        if ($order->status !== 'pending') {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Only pending orders can be cancelled. Current status: ' . $order->status,
-            ], 422);
-        }
-
         try {
             DB::transaction(function () use ($order) {
-                $this->inventory->restoreStock($order);
-                $order->update(['status' => 'cancelled']);
-                $this->voidPendingPayments($order);
+                // Locked, so a double click can't put the stock back twice
+                $order = Order::lockForUpdate()->findOrFail($order->id);
+                abort_if($order->status !== 'pending', 422, 'Only pending orders can be cancelled. Current status: ' . $order->status);
+
+                $this->cancelOrder($order);
             });
 
-            DB::afterCommit(function () use ($order) {
-                $this->safeBroadcast($order->fresh(), 'cancelled');
-            });
+            $this->broadcastStatus($order, 'cancelled');
 
             return response()->json([
                 'status'  => 'success',
                 'message' => 'Order cancelled.',
                 'data'    => $order->fresh('items.product'),
             ], 200);
-
         } catch (\Throwable $th) {
-            Log::error('OrderController@cancel: ' . $th->getMessage());
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage(),
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -803,11 +688,7 @@ class OrderController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('OrderController@stats: ' . $th->getMessage());
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage(),
-            ], 500);
+            return $this->fail($th);
         }
     }
 }

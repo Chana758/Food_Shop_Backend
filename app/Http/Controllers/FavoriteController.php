@@ -22,10 +22,7 @@ class FavoriteController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage(),
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -46,10 +43,7 @@ class FavoriteController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage(),
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -73,10 +67,7 @@ class FavoriteController extends Controller
             ], 201);
 
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage(),
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -101,10 +92,7 @@ class FavoriteController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage(),
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -121,10 +109,7 @@ class FavoriteController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage(),
-            ], 500);
+            return $this->fail($th);
         }
     }
 

@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Log;
 
 class ExpireStalePendingOrders extends Command
 {
-    
     protected $signature = 'orders:expire-pending {--minutes=3}';
 
     protected $description = 'Cancel KHQR orders whose payment never completed (e.g. customer closed the tab) and restore stock.';
@@ -33,20 +32,32 @@ class ExpireStalePendingOrders extends Command
             ->pluck('order_id');
 
         if ($staleOrderIds->isEmpty()) {
-            $this->info('គ្មាន stale pending order ទេ។');
+            $this->info('No stale pending orders.');
             return self::SUCCESS;
         }
 
         foreach (Order::whereIn('id', $staleOrderIds)->get() as $order) {
             try {
-                DB::transaction(function () use ($order) {
+                $cancelled = DB::transaction(function () use ($order) {
+                    // Paid or cancelled a moment ago? Then leave it alone
+                    $order = Order::lockForUpdate()->find($order->id);
+                    if ($order?->status !== 'pending') {
+                        return false;
+                    }
+
                     $this->inventory->restoreStock($order);
                     $order->update(['status' => 'cancelled']);
 
                     Payment::where('order_id', $order->id)
                         ->where('status', 'pending')
                         ->update(['status' => 'rejected']);
+
+                    return true;
                 });
+
+                if (! $cancelled) {
+                    continue;
+                }
 
                 DB::afterCommit(function () use ($order) {
                     try {
@@ -56,7 +67,7 @@ class ExpireStalePendingOrders extends Command
                     }
                 });
 
-                $this->line("✔ បានលុបចោល order #{$order->id} (stale)");
+                $this->line("Cancelled order #{$order->id} (KHQR never paid)");
             } catch (\Throwable $th) {
                 Log::error("ExpireStalePendingOrders: order #{$order->id} — {$th->getMessage()}");
             }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -20,10 +21,7 @@ class UserController extends Controller
                 'data'   => $staff
             ], 200);
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage()
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -55,10 +53,7 @@ class UserController extends Controller
                 'data'    => $staff
             ], 201);
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage()
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -74,7 +69,7 @@ class UserController extends Controller
         ]);
 
         try {
-            $staff = User::findOrFail($id);
+            $staff = User::where('role', 'staff')->findOrFail($id); // never an admin or a customer
             $staff->update($request->only(['name', 'email', 'phone']));
             
             return response()->json([
@@ -83,10 +78,7 @@ class UserController extends Controller
                 'data'    => $staff
             ], 200);
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage()
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -96,17 +88,15 @@ class UserController extends Controller
     public function destroyStaff($id) 
     {
         try {
-            $staff = User::findOrFail($id);
+            $staff = User::where('role', 'staff')->findOrFail($id); // never an admin or a customer
+            $this->assertNoOrders($staff);
             $staff->delete();
             return response()->json([
                 'status'  => 'success',
                 'message' => 'Staff removed successfully'
             ], 200);
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage()
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -123,10 +113,7 @@ class UserController extends Controller
                 'data'   => $customers
             ], 200);
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage()
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -158,10 +145,7 @@ class UserController extends Controller
                 'data'    => $customer
             ], 201);
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage()
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -177,8 +161,7 @@ class UserController extends Controller
         ]);
 
         try {
-            $user = User::findOrFail($id);
-            
+            $user = User::where('role', 'customer')->findOrFail($id);
             $user->update($request->only(['name', 'email', 'phone']));
             
             return response()->json([
@@ -186,10 +169,7 @@ class UserController extends Controller
                 'message' => 'Customer updated successfully'
             ], 200);
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Failed to update customer: ' . $th->getMessage()
-            ], 500);
+            return $this->fail($th, 'Failed to update customer.');
         }
     }
 
@@ -205,6 +185,7 @@ class UserController extends Controller
                 return response()->json(['status' => 'error', 'message' => 'Unauthorized action'], 403);
             }
 
+            $this->assertNoOrders($customer);
             $customer->delete();
             
             return response()->json([
@@ -212,10 +193,7 @@ class UserController extends Controller
                 'message' => 'Customer removed successfully'
             ], 200);
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage()
-            ], 500);
+            return $this->fail($th);
         }
     }
 
@@ -242,10 +220,15 @@ class UserController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => $th->getMessage()
-            ], 500);
+            return $this->fail($th);
+        }
+    }
+
+    /** Deleting a user also deletes their orders and payments, so the sales history would be lost. */
+    private function assertNoOrders(User $user): void
+    {
+        if (Order::where('user_id', $user->id)->exists()) {
+            abort(422, 'This account has orders, so it cannot be deleted.');
         }
     }
 }

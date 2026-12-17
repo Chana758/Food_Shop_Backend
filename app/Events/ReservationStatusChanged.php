@@ -17,10 +17,10 @@ class ReservationStatusChanged implements ShouldBroadcastNow
         public Reservation $reservation,
         public string $newStatus
     ) {
-        $this->reservation->loadMissing(['user', 'table', 'confirmedBy']);
+        $this->reservation->loadMissing('table');
     }
 
-    // Broadcast on the reservations channel.ther than filtering a mixed-purpose channel client-side.
+    // Public channel, so no customer name
     public function broadcastOn(): array
     {
         return [
@@ -44,12 +44,10 @@ class ReservationStatusChanged implements ShouldBroadcastNow
                 'new_status'   => $this->newStatus,
                 'guest_count'  => $this->reservation->guest_count,
                 'reserved_at'  => $this->reservation->reserved_at?->toISOString(),
-                'customer_name'=> $this->reservation->user?->name,
                 'table'        => $this->reservation->table ? [
                     'id'   => $this->reservation->table->id,
                     'name' => $this->reservation->table->name ?? null,
                 ] : null,
-                'confirmed_by' => $this->reservation->confirmedBy?->name,
                 'updated_at'   => $this->reservation->updated_at?->toISOString(),
             ],
         ];

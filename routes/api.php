@@ -26,18 +26,19 @@ use App\Http\Controllers\Api\Admin\SettingController;
 use App\Http\Controllers\PricingController;
 
 // ── Public ──
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login',    [AuthController::class, 'login']);
+// Each limit has its own name, so logging in doesn't use up the tries of another form
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1,register');
+Route::post('/login',    [AuthController::class, 'login'])->middleware('throttle:10,1,login');
 
 Route::get('/categories',    [CategoryController::class, 'index']);
 Route::get('/products',      [ProductController::class,  'index']);
 Route::get('/products/{id}', [ProductController::class,  'show']);
 Route::get('/tables',        [TableController::class,    'index']);
 Route::get('/pricing',       [PricingController::class,  'index']);
-Route::post('/contacts',     [ContactController::class,  'store']);
+Route::post('/contacts',     [ContactController::class,  'store'])->middleware('throttle:5,1,contact');
 
 // Search is public: guests could not search before (the 401 sent them to /login)
-Route::get('/search', [SearchController::class, 'index'])->middleware('throttle:60,1');
+Route::get('/search', [SearchController::class, 'index'])->middleware('throttle:60,1,search');
 
 // Approved reviews only; filter with ?product_id=
 Route::get('/reviews', [ReviewController::class, 'index']);
@@ -61,11 +62,11 @@ Route::get('/ping', function () {
 });
 
 // ── Authenticated users ──
-Route::middleware(['auth:sanctum', 'check.blocked', 'throttle:120,1'])->group(function () {
+Route::middleware(['auth:sanctum', 'check.blocked', 'protect.demo'])->group(function () {
 
     Route::get('/user',    fn(Request $r) => $r->user());
     Route::post('/logout', [AuthController::class, 'logout']);
-    Route::put('/user/password', [AuthController::class, 'changePassword'])->middleware('throttle:10,1');
+    Route::put('/user/password', [AuthController::class, 'changePassword'])->middleware('throttle:10,1,password');
 
     // Orders
     Route::get('/orders',                 [OrderController::class, 'myOrders']);
@@ -80,7 +81,7 @@ Route::middleware(['auth:sanctum', 'check.blocked', 'throttle:120,1'])->group(fu
 
     // Stricter limit: calls the Bakong API (stacks on the group's 120/min)
     Route::post('/payments/{payment}/check-status',    [PaymentController::class, 'checkStatus'])
-        ->middleware('throttle:20,1');
+        ->middleware('throttle:20,1,khqr-status');
 
     Route::post('/payments/{payment}/upload-receipt', [PaymentController::class, 'uploadReceipt']);
 
@@ -103,6 +104,7 @@ Route::middleware(['auth:sanctum', 'check.blocked', 'throttle:120,1'])->group(fu
 
     // Reviews (write)
     Route::prefix('reviews')->group(function () {
+        Route::get('/my',       [ReviewController::class, 'myReviews']);
         Route::post('/',        [ReviewController::class, 'store']);
         Route::put('/{id}',     [ReviewController::class, 'update']);
         Route::delete('/{id}',  [ReviewController::class, 'destroy']);
@@ -123,11 +125,12 @@ Route::middleware(['auth:sanctum', 'check.blocked', 'throttle:120,1'])->group(fu
         Route::get('/admin/dashboard-stats',      [DashboardController::class, 'stats']);
         Route::get('/admin/dashboard-stats/ping', [DashboardController::class, 'ping']);
 
-        // Orders (view)
+        // Orders (view + kitchen status)
         Route::prefix('admin/orders')->group(function () {
             Route::get('/stats',         [OrderController::class,     'stats']);
             Route::get('/',              [OrderController::class,     'index']);
             Route::get('/{order}/items', [OrderItemController::class, 'index']);
+            Route::put('/{order}',       [OrderController::class,     'update']); // kitchen: pending -> cooking -> served
         });
 
         // Payments (view)
@@ -205,7 +208,6 @@ Route::middleware(['auth:sanctum', 'check.blocked', 'throttle:120,1'])->group(fu
 
         // Orders (manage)
         Route::prefix('admin/orders')->group(function () {
-            Route::put('/{order}',                 [OrderController::class,     'update']);
             Route::delete('/{order}',              [OrderController::class,     'destroy']);
             Route::post('/{order}/items',          [OrderItemController::class, 'store']);
             Route::put('/{order}/assign-rider',    [OrderController::class,     'assignRider']);
@@ -242,8 +244,8 @@ Route::middleware(['auth:sanctum', 'check.blocked', 'throttle:120,1'])->group(fu
         Route::prefix('admin/staff')->group(function () {
             Route::get('/',        [UserController::class, 'getStaff']);
             Route::post('/',       [UserController::class, 'store']);
-            Route::put('/{id}',    [UserController::class, 'updatestaff']);
-            Route::delete('/{id}', [UserController::class, 'destroystaff']);
+            Route::put('/{id}',    [UserController::class, 'updateStaff']);
+            Route::delete('/{id}', [UserController::class, 'destroyStaff']);
         });
 
         // Riders

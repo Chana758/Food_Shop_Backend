@@ -32,6 +32,8 @@ return [
     ],
     'bakong' => [
         'token' => env('BAKONG_API_TOKEN'),
+        // Same account as VITE_BAKONG_ACCOUNT_ID in the frontend, e.g. name@bank
+        'account_id' => env('BAKONG_ACCOUNT_ID'),
     ],
 
 ];

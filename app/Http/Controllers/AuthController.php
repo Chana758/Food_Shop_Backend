@@ -9,7 +9,6 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-                                                                                                                                                                                                                                                                                                                                                         
     public function register(Request $request){
         // Validate registration request
         $request->validate([
@@ -40,11 +39,7 @@ class AuthController extends Controller
                 
                 ], 201); 
         } catch (\Throwable $th) {
-            //throw $th;
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Registration failed: ' . $th->getMessage(), 
-            ], 500); 
+            return $this->fail($th, 'Registration failed.');
         }
     }
    /**
@@ -60,8 +55,8 @@ class AuthController extends Controller
 
         try {
             
-            // Auth::attempt() takes the email and password entered by the user and checks whether it matches the user in the database.
-            if (!Auth::attempt($request->only('email', 'password'))) { // Take only 2 columns.
+            // validate() only checks the email and password; the API uses tokens, not a session.
+            if (! Auth::guard('web')->validate($request->only('email', 'password'))) { // Take only 2 columns.
                 
                 // Return error if authentication fails
                 return response()->json([
@@ -72,6 +67,13 @@ class AuthController extends Controller
 
             // Get the user with this email from the database and put it in $user. 
             $user = User::where('email', $request->email)->firstOrFail();
+
+            if ($user->status === 'blocked') {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => 'Your account has been blocked by admin.',
+                ], 403);
+            }
 
             // Generate new access token
             $token = $user->createToken('auth_token')->plainTextToken;
@@ -85,14 +87,20 @@ class AuthController extends Controller
                 'token_type'   => 'Bearer',
             ], 200);
 
-        } catch (\Exception $e) {
-            
-            // Handle server errors
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'There is a technical issue: ' . $e->getMessage(),
-            ], 500);
+        } catch (\Throwable $th) {
+            return $this->fail($th, 'There is a technical issue.');
         }
+    }
+
+    /** Sign out this device: its token stops working. */
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Logged out.',
+        ], 200);
     }
 
     /**
@@ -108,7 +116,7 @@ class AuthController extends Controller
 
         $user = $request->user();
 
-        if (str_starts_with((string) $user->email, 'demo-') && str_ends_with((string) $user->email, '@example.com')) {
+        if ($user->isDemo()) {
             return response()->json([
                 'status'  => 'error',
                 'code'    => 'demo_account',

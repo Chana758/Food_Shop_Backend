@@ -21,8 +21,7 @@ class RiderController extends Controller
             return response()->json(['status' => 'success', 'data' => $riders], 200);
 
         } catch (\Throwable $th) {
-            Log::error('RiderController@index: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -40,8 +39,7 @@ class RiderController extends Controller
             return response()->json(['status' => 'success', 'data' => $rider], 201);
 
         } catch (\Throwable $th) {
-            Log::error('RiderController@store: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -60,8 +58,7 @@ class RiderController extends Controller
             return response()->json(['status' => 'success', 'data' => $rider], 200);
 
         } catch (\Throwable $th) {
-            Log::error('RiderController@update: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -73,8 +70,7 @@ class RiderController extends Controller
             return response()->json(['status' => 'success', 'message' => 'Rider removed'], 200);
 
         } catch (\Throwable $th) {
-            Log::error('RiderController@destroy: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 }

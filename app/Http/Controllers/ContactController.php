@@ -34,8 +34,7 @@ class ContactController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ContactController@stats: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -46,13 +45,12 @@ class ContactController extends Controller
             $contacts = Contact::with(['user:id,name', 'repliedBy:id,name'])
                 ->when($request->status, fn($q) => $q->where('status', $request->status))
                 ->latest()
-                ->paginate($request->per_page ?? 15);
+                ->paginate($this->perPage($request, 15));
 
             return response()->json(['status' => 'success', 'data' => $contacts], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ContactController@index: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -69,8 +67,7 @@ class ContactController extends Controller
             return response()->json(['status' => 'success', 'data' => $contact], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ContactController@show: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -87,7 +84,7 @@ class ContactController extends Controller
 
         try {
             $contact = Contact::create([
-                'user_id' => Auth::id(), // null for guests
+                'user_id' => auth('sanctum')->id(), // public route: null for guests, the customer when logged in
                 'name'    => $validated['name'],
                 'email'   => $validated['email'],
                 'phone'   => $validated['phone'] ?? null,
@@ -110,8 +107,7 @@ class ContactController extends Controller
             ], 201);
 
         } catch (\Throwable $th) {
-            Log::error('ContactController@store: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -160,8 +156,7 @@ class ContactController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ContactController@reply: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -177,8 +172,7 @@ class ContactController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ContactController@destroy: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 }

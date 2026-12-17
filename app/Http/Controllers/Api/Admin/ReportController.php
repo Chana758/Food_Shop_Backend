@@ -14,6 +14,9 @@ use Illuminate\Support\Facades\Schema;
 
 class ReportController extends Controller
 {
+    // Orders that brought no money
+    private const NO_REVENUE = ['cancelled', 'refunded'];
+
     // order_items line-total column: 'subtotal' or 'total_price' (varies by DB)
     private function lineTotalColumn(): string
     {
@@ -45,17 +48,8 @@ class ReportController extends Controller
                 ],
             ], 200);
 
-        } catch (\Exception $e) {
-            Log::error('Report stats error: ' . $e->getMessage(), [
-                'file' => $e->getFile(),
-                'line' => $e->getLine(),
-            ]);
-
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Failed to fetch report statistics.',
-                'error'   => app()->isLocal() ? $e->getMessage() : null,
-            ], 500);
+        } catch (\Throwable $th) {
+            return $this->fail($th, 'Failed to fetch report statistics.');
         }
     }
 
@@ -102,11 +96,11 @@ class ReportController extends Controller
     private function calculateStats($currentStart, $currentEnd, $prevStart, $prevEnd)
     {
         $currentRevenue = Order::whereBetween('created_at', [$currentStart, $currentEnd])
-            ->where('status', '!=', 'cancelled')
+            ->whereNotIn('status', self::NO_REVENUE)
             ->sum('total_amount');
 
         $prevRevenue = Order::whereBetween('created_at', [$prevStart, $prevEnd])
-            ->where('status', '!=', 'cancelled')
+            ->whereNotIn('status', self::NO_REVENUE)
             ->sum('total_amount');
 
         $currentOrders = Order::whereBetween('created_at', [$currentStart, $currentEnd])->count();
@@ -117,8 +111,11 @@ class ReportController extends Controller
         $prevCustomers = User::where('role', 'customer')
             ->whereBetween('created_at', [$prevStart, $prevEnd])->count();
 
-        $currentAvgOrder = $currentOrders > 0 ? $currentRevenue / $currentOrders : 0;
-        $prevAvgOrder    = $prevOrders > 0 ? $prevRevenue / $prevOrders : 0;
+        // Average over the same orders as the revenue
+        $average = fn ($start, $end) => (float) Order::whereBetween('created_at', [$start, $end])
+            ->whereNotIn('status', self::NO_REVENUE)->avg('total_amount');
+        $currentAvgOrder = $average($currentStart, $currentEnd);
+        $prevAvgOrder    = $average($prevStart, $prevEnd);
 
         return [
             'total_revenue'       => round($currentRevenue, 2),
@@ -152,7 +149,7 @@ class ReportController extends Controller
     private function getMonthlySalesData($period, $start, $end)
     {
         $query = Order::whereBetween('created_at', [$start, $end])
-            ->where('status', '!=', 'cancelled');
+            ->whereNotIn('status', self::NO_REVENUE);
 
         if ($period === 'today') {
             $sales = $query->select(
@@ -201,7 +198,7 @@ class ReportController extends Controller
             ->join('categories', 'products.category_id', '=', 'categories.id')
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
             ->whereBetween('orders.created_at', [$start, $end])
-            ->where('orders.status', '!=', 'cancelled')
+            ->whereNotIn('orders.status', self::NO_REVENUE)
             ->select(
                 'categories.name as category_name',
                 DB::raw("SUM(order_items.{$col}) as total_sales")
@@ -230,7 +227,7 @@ class ReportController extends Controller
             ->leftJoin('categories', 'products.category_id', '=', 'categories.id')
             ->join('orders', 'order_items.order_id', '=', 'orders.id')
             ->whereBetween('orders.created_at', [$start, $end])
-            ->where('orders.status', '!=', 'cancelled')
+            ->whereNotIn('orders.status', self::NO_REVENUE)
             ->select(
                 'products.name as product_name',
                 'categories.name as category_name',

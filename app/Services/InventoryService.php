@@ -16,7 +16,7 @@ class InventoryService
         $order->loadMissing('items');
 
         foreach ($order->items as $item) {
-            $product = Product::find($item->product_id);
+            $product = Product::withTrashed()->find($item->product_id);
 
             if ($product) {
                 $product->decrement('stock_quantity', $item->quantity);
@@ -33,7 +33,7 @@ class InventoryService
         $order->loadMissing('items');
 
         foreach ($order->items as $item) {
-            $product = Product::find($item->product_id);
+            $product = Product::withTrashed()->find($item->product_id);
 
             if ($product) {
                 $product->increment('stock_quantity', $item->quantity);

@@ -6,6 +6,7 @@ use App\Events\ReservationStatusChanged;
 use App\Mail\ReservationStatusMail;
 use App\Models\Notification;
 use App\Models\Reservation;
+use App\Models\Table;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -29,13 +30,12 @@ class ReservationController extends Controller
                 )
                 ->when($request->status, fn($q) => $q->where('status', $request->status))
                 ->latest()
-                ->paginate($request->per_page ?? 15);
+                ->paginate($this->perPage($request, 15));
 
             return response()->json(['status' => 'success', 'data' => $query], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ReservationController@index: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -57,8 +57,7 @@ class ReservationController extends Controller
             return response()->json(['status' => 'success', 'data' => $reservation], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ReservationController@show: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -74,6 +73,10 @@ class ReservationController extends Controller
 
         try {
             $reservation = DB::transaction(function () use ($validated, $request) {
+                // Locked: two guests can't take the same table at the same moment
+                $table = Table::lockForUpdate()->findOrFail($validated['table_id']);
+                $this->assertTableFits($table, $validated['guest_count']);
+
                 if ($this->hasConflict($validated['table_id'], $validated['reserved_at'])) {
                     throw new \RuntimeException('TABLE_CONFLICT');
                 }
@@ -115,8 +118,7 @@ class ReservationController extends Controller
             throw $e;
 
         } catch (\Throwable $th) {
-            Log::error('ReservationController@store: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -145,6 +147,7 @@ class ReservationController extends Controller
             }
 
             $newTableId    = $validated['table_id'] ?? $reservation->table_id;
+            $this->assertTableFits(Table::findOrFail($newTableId), $validated['guest_count'] ?? $reservation->guest_count);
             $newReservedAt = $validated['reserved_at'] ?? $reservation->reserved_at;
 
             if (
@@ -166,8 +169,7 @@ class ReservationController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ReservationController@update: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -184,10 +186,10 @@ class ReservationController extends Controller
                 return response()->json(['status' => 'error', 'message' => 'Unauthorized.'], 403);
             }
 
-            if (in_array($reservation->status, [
-                Reservation::STATUS_COMPLETED,
-                Reservation::STATUS_CANCELLED,
-            ])) {
+            if (! in_array($reservation->status, [
+                Reservation::STATUS_PENDING,
+                Reservation::STATUS_CONFIRMED,
+            ], true)) {
                 return response()->json([
                     'status'  => 'error',
                     'message' => 'This reservation cannot be cancelled. Current status: ' . $reservation->status,
@@ -216,8 +218,7 @@ class ReservationController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ReservationController@cancel: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -240,8 +241,7 @@ class ReservationController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ReservationController@stats: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -331,8 +331,7 @@ class ReservationController extends Controller
             throw $e;
 
         } catch (\Throwable $th) {
-            Log::error('ReservationController@confirm: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -405,8 +404,7 @@ class ReservationController extends Controller
             throw $e;
 
         } catch (\Throwable $th) {
-            Log::error('ReservationController@reject: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -458,8 +456,7 @@ class ReservationController extends Controller
             throw $e;
 
         } catch (\Throwable $th) {
-            Log::error('ReservationController@complete: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -473,12 +470,17 @@ class ReservationController extends Controller
             return response()->json(['status' => 'success', 'message' => 'Reservation deleted.'], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ReservationController@destroy: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
     // ─── PRIVATE HELPERS ─────────────────────────────────────────────────────
+
+    private function assertTableFits(Table $table, int $guests): void
+    {
+        abort_if($table->status === 'inactive', 422, 'This table is not available.');
+        abort_if($guests > $table->capacity, 422, "This table seats up to {$table->capacity} guests.");
+    }
 
     /** True if the table has an overlapping booking within the default 2-hour slot. */
     private function hasConflict($tableId, $reservedAt, ?int $excludeId = null, bool $onlyConfirmed = false): bool
@@ -494,10 +496,7 @@ class ReservationController extends Controller
             ->whereIn('status', $statuses)
             ->when($excludeId, fn($q) => $q->where('id', '!=', $excludeId))
             ->where('reserved_at', '<', $end)
-            ->whereRaw(
-                "reserved_at + (? * INTERVAL '1 minute') > ?",
-                [self::DEFAULT_DURATION_MINUTES, $start]
-            )
+            ->where('reserved_at', '>', $start->copy()->subMinutes(self::DEFAULT_DURATION_MINUTES))
             ->exists();
     }
 

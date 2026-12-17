@@ -58,13 +58,8 @@ class BackupController extends Controller
                 'data'   => $backups,
             ], 200);
 
-        } catch (\Exception $e) {
-            Log::error('Fetch backups error: ' . $e->getMessage());
-
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Failed to fetch backup history.',
-            ], 500);
+        } catch (\Throwable $th) {
+            return $this->fail($th, 'Failed to fetch backup history.');
         }
     }
 
@@ -79,13 +74,8 @@ class BackupController extends Controller
                 'message' => 'Database backup generated successfully!',
             ], 200);
 
-        } catch (\Exception $e) {
-            Log::error('Run backup error: ' . $e->getMessage());
-
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Backup failed: ' . $e->getMessage(),
-            ], 500);
+        } catch (\Throwable $th) {
+            return $this->fail($th, 'Backup failed.');
         }
     }
 
@@ -125,13 +115,8 @@ class BackupController extends Controller
                 'message' => 'File not found.',
             ], 404);
 
-        } catch (\Exception $e) {
-            Log::error('Delete backup error: ' . $e->getMessage());
-
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Failed to delete backup.',
-            ], 500);
+        } catch (\Throwable $th) {
+            return $this->fail($th, 'Failed to delete backup.');
         }
     }
 }

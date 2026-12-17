@@ -26,7 +26,7 @@ class SearchController extends Controller
 
         try {
             // Wrap in closure so orWhere doesn't leak outside the scope
-            $products = Product::where(function ($q) use ($query, $like) {
+            $products = Product::where('is_active', true)->where(function ($q) use ($query, $like) {
                     $q->where('name',        $like, "%{$query}%")
                       ->orWhere('description', $like, "%{$query}%");
                 })
@@ -45,11 +45,8 @@ class SearchController extends Controller
                 ],
             ]);
 
-        } catch (\Exception $e) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Something went wrong while searching.',
-            ], 500);
+        } catch (\Throwable $th) {
+            return $this->fail($th, 'Something went wrong while searching.');
         }
     }
 }

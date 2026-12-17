@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\OrderItem;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -24,7 +25,7 @@ class ProductController extends Controller
     public function index(Request $request)
     {
         $validated = $request->validate([
-            'per_page' => 'sometimes|integer|min:1|max:100',
+            'per_page' => 'sometimes|integer|min:1|max:1000',
             'search' => 'sometimes|nullable|string|max:255',
             'category_slug' => 'sometimes|nullable|string|max:255',
         ]);
@@ -37,7 +38,12 @@ class ProductController extends Controller
             // case-insensitive on PostgreSQL too
             $like = \Illuminate\Support\Facades\DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
 
+            // The admin list also needs products that are switched off
+            $withInactive = $request->boolean('include_inactive')
+                && in_array($request->user('sanctum')?->role, ['admin', 'staff'], true);
+
             $products = Product::with('category')
+                ->when(! $withInactive, fn ($query) => $query->where('is_active', true))
                 ->when($search, function ($query) use ($search, $like) {
                     $query->where(function ($q) use ($search, $like) {
                         $q->where('name', $like, "%{$search}%")
@@ -49,6 +55,7 @@ class ProductController extends Controller
                         $q->where('slug', $categorySlug);
                     });
                 })
+                ->orderBy('id') // without an order PostgreSQL may repeat or skip rows between pages
                 ->paginate($perPage);
 
             return response()->json([
@@ -57,12 +64,7 @@ class ProductController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            report($th);
-
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Unable to retrieve products.',
-            ], 500);
+            return $this->fail($th, 'Unable to retrieve products.');
         }
     }
 
@@ -120,12 +122,7 @@ class ProductController extends Controller
             ], 201);
 
         } catch (\Throwable $th) {
-            report($th);
-
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Unable to create product.',
-            ], 500);
+            return $this->fail($th, 'Unable to create product.');
         }
     }
 
@@ -216,12 +213,7 @@ class ProductController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            report($th);
-
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Unable to update product.',
-            ], 500);
+            return $this->fail($th, 'Unable to update product.');
         }
     }
 
@@ -237,12 +229,7 @@ class ProductController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            report($th);
-
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Unable to delete product.',
-            ], 500);
+            return $this->fail($th, 'Unable to delete product.');
         }
     }
 
@@ -267,12 +254,7 @@ class ProductController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            report($th);
-
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Unable to restore product.',
-            ], 500);
+            return $this->fail($th, 'Unable to restore product.');
         }
     }
 
@@ -289,6 +271,14 @@ class ProductController extends Controller
                 ], 404);
             }
 
+            // Old orders still show this product
+            if (OrderItem::where('product_id', $product->id)->exists()) {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => 'This product is part of past orders, so it can only stay in the trash.',
+                ], 422);
+            }
+
             $image = $product->image;
 
             $product->forceDelete();
@@ -303,12 +293,7 @@ class ProductController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            report($th);
-
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Unable to permanently delete product.',
-            ], 500);
+            return $this->fail($th, 'Unable to permanently delete product.');
         }
     }
 
@@ -326,12 +311,7 @@ class ProductController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            report($th);
-
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Unable to retrieve trashed products.',
-            ], 500);
+            return $this->fail($th, 'Unable to retrieve trashed products.');
         }
     }
 }

@@ -11,7 +11,9 @@ return new class extends Migration
     public function up(): void
     {
 
-        DB::statement('ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_order_type_check');
+        if (DB::getDriverName() === 'pgsql') {
+            DB::statement('ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_order_type_check');
+        }
 
         Schema::table('orders', function (Blueprint $table) {
             $table->string('order_type')->change(); 

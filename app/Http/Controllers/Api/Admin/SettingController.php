@@ -51,7 +51,7 @@ class SettingController extends Controller
         'dark_mode'          => false,
         'compact_mode'       => false,
         'accent_color'       => '#10b981',
-        'theme_target'       => 'sidebar',
+        'theme_target'       => 'page',
         'two_fa'             => false,
         'auto_logout'        => true,
         'logout_time'        => '30',
@@ -100,11 +100,7 @@ class SettingController extends Controller
             ]);
 
         } catch (\Throwable $th) {
-            Log::error('SettingController@index: ' . $th->getMessage());
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Failed to load settings.',
-            ], 500);
+            return $this->fail($th, 'Failed to load settings.');
         }
     }
 
@@ -176,11 +172,7 @@ class SettingController extends Controller
             ], 422);
 
         } catch (\Throwable $th) {
-            Log::error('SettingController@update: ' . $th->getMessage());
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Failed to save settings: ' . $th->getMessage(),
-            ], 500);
+            return $this->fail($th, 'Failed to save settings.');
         }
     }
 }

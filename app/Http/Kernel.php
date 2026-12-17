@@ -66,5 +66,6 @@ class Kernel extends HttpKernel
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'role' => \App\Http\Middleware\AdminMiddleware::class, 
         'check.blocked' => \App\Http\Middleware\CheckBlockedStatus::class,
+        'protect.demo' => \App\Http\Middleware\ProtectDemo::class,
     ];
 }

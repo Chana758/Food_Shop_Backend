@@ -27,6 +27,6 @@ class OrderItem extends Model
     // OrderItem belongs to Product
     public function product()
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class)->withTrashed(); // old orders keep their product name
     }
 }

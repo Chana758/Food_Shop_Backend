@@ -10,8 +10,8 @@ use Illuminate\Support\Facades\Log;
 
 class ReviewController extends Controller
 {
-    /** Order statuses that count as a verified purchase (match your Order model). */
-    private const PURCHASE_VERIFIED_STATUSES = ['completed', 'delivered', 'served'];
+    /** Order statuses that count as a verified purchase. */
+    private const PURCHASE_VERIFIED_STATUSES = ['served', 'paid'];
 
     /** List approved reviews (public). Optional ?product_id= filter. */
     public function index(Request $request)
@@ -21,13 +21,12 @@ class ReviewController extends Controller
                 ->where('status', Review::STATUS_APPROVED)
                 ->when($request->product_id, fn($q) => $q->where('product_id', $request->product_id))
                 ->latest()
-                ->paginate($request->per_page ?? 15);
+                ->paginate($this->perPage($request, 15));
 
             return response()->json(['status' => 'success', 'data' => $reviews], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ReviewController@index: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -38,13 +37,12 @@ class ReviewController extends Controller
             $reviews = Review::with('product:id,name')
                 ->where('user_id', Auth::id())
                 ->latest()
-                ->paginate($request->per_page ?? 15);
+                ->paginate($this->perPage($request, 15));
 
             return response()->json(['status' => 'success', 'data' => $reviews], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ReviewController@myReviews: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -58,8 +56,7 @@ class ReviewController extends Controller
             return response()->json(['status' => 'success', 'data' => $review], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ReviewController@show: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -131,8 +128,7 @@ class ReviewController extends Controller
             ], 201);
 
         } catch (\Throwable $th) {
-            Log::error('ReviewController@store: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -160,8 +156,7 @@ class ReviewController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ReviewController@update: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -183,8 +178,7 @@ class ReviewController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ReviewController@updateStatus: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 
@@ -206,8 +200,7 @@ class ReviewController extends Controller
             ], 200);
 
         } catch (\Throwable $th) {
-            Log::error('ReviewController@destroy: ' . $th->getMessage());
-            return response()->json(['status' => 'error', 'message' => $th->getMessage()], 500);
+            return $this->fail($th);
         }
     }
 }
